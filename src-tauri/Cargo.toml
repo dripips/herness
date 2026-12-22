@@ -1,6 +1,6 @@
 [package]
 name = "herness"
-version = "0.7.7"
+version = "0.7.8"
 description = "Local desktop workspace for Codex"
 license = "GPL-3.0-only"
 repository = "https://github.com/dripips/herness"
@@ -9,6 +9,7 @@ rust-version = "1.94"
 default-run = "herness"
 
 [build-dependencies]
+tar = { version = "0.4", default-features = false }
 tauri-build = { version = "2", features = [] }
 
 [dependencies]

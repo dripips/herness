@@ -37,7 +37,7 @@ function updateReceipt(){
 }
 function linkRefresh(){
  linkBadge()
- if(!linkScreen()||linkActing)return
+ if(!linkScreen()||linkActing||linkView.screen==='relay-setup')return
  const v=linkView,focus=document.activeElement
  const locked=focus?.matches('#link-panel input,#link-panel textarea,#link-panel select')||$('#link-note-offer[open]')
  if(v.screen==='compose'&&linkProject()){
@@ -51,8 +51,9 @@ function linkRefresh(){
 }
 function linkSetup(){
  const again=network()?.enabled
- return `<label class="portable-field">Адрес Relay<input id="link-url" type="url" autocomplete="off" placeholder="https://relay.example.com" value="${esc(again?network().url:linkConfig?.url||'')}" ${again?'readonly':''}></label>
- <small>${again?'Повторный вход сохранит чаты и разрешения устройств.':'В одной сети Wi-Fi можно указать HTTPS-адрес локального Relay.'}</small>
+ return `${again?'':relaySetup.entry()}
+ <label class="portable-field">${again?'Адрес Relay':'Адрес готового Relay'}<input id="link-url" type="url" autocomplete="off" placeholder="https://relay.example.com" value="${esc(again?network().url:linkConfig?.url||'')}" ${again?'readonly':''}></label>
+ ${again?'<small>Повторный вход сохранит чаты и разрешения устройств.</small>':''}
  ${again?'':`<div class="auth-type" aria-label="Способ подключения"><button data-do="link-method:password" aria-pressed="true">Логин и пароль</button><button data-do="link-method:key" aria-pressed="false">Ключ сервера</button></div>`}
  <div id="password-login">
  <label class="portable-field">Логин<input id="link-login" type="text" maxlength="64" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Имя пользователя"></label>
@@ -71,6 +72,12 @@ function peerAccessSummary(peer){
  const word={one:'проект',few:'проекта',many:'проектов'}[new Intl.PluralRules('ru').select(count)]
  return 'На телефоне · '+count+' '+word
 }
+function peerChannel(peer,detail=false){
+ if(peer.pairing)return 'Подключение'
+ if(lanHere(peer))return detail?'Локальная сеть · напрямую':'Локальная сеть'
+ if(!peerHere(peer))return detail?'Последняя связь '+linkDate(peer.last):'Нет связи'
+ return linkPresence.get(peer.id)?.local?'Жду Relay':'Через Relay'
+}
 function linkHome(){
  const n=network()
  if(linkCandidate&&linkInvitation&&linkFresh(linkInvitation.at,600000)){
@@ -80,13 +87,15 @@ function linkHome(){
  }
  if(linkInvitation&&!linkFresh(linkInvitation.at,600000))linkInvitation=linkCandidate=null
  if(linkJoining&&!linkFresh(linkJoining.at,600000))linkJoining=null
- const device=linkDesc(deviceName(),(linkStreaming?'В реальном времени · ':'')+n.url,platform==='macOS'?'laptop':'monitor')
+ const protocol=n.url.startsWith('https://')?(linkStreaming?'HTTPS + WSS':'HTTPS'):(linkStreaming?'HTTP + WS':'HTTP')
+ const transport=linkFault?'Relay недоступен':(linkStreaming?'В реальном времени · ':'')+'Relay · '+protocol
+ const device=linkDesc(deviceName(),transport+' · '+n.url,platform==='macOS'?'laptop':'monitor')
  const peers=n.peers.map(peer=>{
-  const here=peerHere(peer)
+  const here=lanHere(peer)||peerHere(peer)&&!linkPresence.get(peer.id)?.local
   return `<button class="link-peer" data-do="link-peer:${peer.id}">
    ${icon(peerIcon(peer),22)}
    <span><strong>${esc(peer.name)}</strong><small>${esc([peer.platform,peer.version&&'Herness '+peer.version,peerAccessSummary(peer)].filter(Boolean).join(' · '))}</small></span>
-   <span class="link-state ${here?'online':''}">${peer.pairing?'Подключение':lanHere(peer)?'Локальная сеть':here?'В сети':'Нет связи'}</span>${icon('chevron-right',16)}</button>`
+   <span class="link-state ${here?'online':''}">${peerChannel(peer)}</span>${icon('chevron-right',16)}</button>`
  }).join('')
  const invite=linkInvitation?`<section class="link-invite"><strong>Одноразовое приглашение</strong><small>Введи его на другом устройстве до ${esc(new Date(linkInvitation.at+600000).toLocaleTimeString('ru-RU'))}. Отправляй только себе.</small>
  <textarea readonly rows="3" id="link-code">HN1.${n.id}.${linkInvitation.nonce}.${linkInvitation.at}</textarea>
@@ -94,7 +103,7 @@ function linkHome(){
  linkJoining?paragraph('Ожидаю подтверждения на другом устройстве. Твой код · '+fingerprint(n.id))+linkNav('cancel','Отменить запрос','x'):
  `<div class="link-pair">${linkNav('invite','Создать приглашение','plus')}${linkNav('join','Ввести приглашение','key-round')}</div>`
  return device+`<div class="link-label">Доверенные устройства</div>`+(peers||paragraph('Подключи телефон или другой компьютер и выбери, какие проекты ему доступны.'))+invite+
- linkNoteInbox()+linkResults()+`<div class="link-foot"><small>Код устройства · ${fingerprint(n.id)}</small>${linkNav('reauth','Войти снова','key-round')}${linkNav('forget','Отключиться','wifi-off')}</div>`
+ linkNoteInbox()+linkResults()+relaySetup.entry()+`<div class="link-foot"><small>Код устройства · ${fingerprint(n.id)}</small>${linkNav('reauth','Войти снова','key-round')}${linkNav('forget','Отключиться','wifi-off')}</div>`
 }
 function linkResults(peer){
  const list=network().outgoing.filter(r=>!peer||r.peer===peer.id&&r.session===peer.session)
@@ -110,7 +119,7 @@ function linkPeerPage(peer){
   'Отозвать доступ и остановить связанные запуски','shield-check',icon('x',15))+
   linkProgressConsent('link-progress:'+g.key,g.progress)+
   (g.companion?'<p class="link-scope">Управление с телефона · чаты и действия'+(phoneScope(g,'full')?' · Полный доступ Codex':'')+(g.forge?' · Git'+(g.access==='project'?' и слияние':''):'')+(g.workspace?' · Файлы':'')+(g.servers?' · Серверы':'')+(linkFullFiles(g)?' · Скрытые файлы и .env':'')+(linkConsoleGranted(g)?' · Терминал ПК':'')+(linkConsoleGranted(g,true)?' · Консоль SSH':'')+'</p>':'')).join('')
- return linkDesc(peer.name,[peer.platform,peer.version&&'Herness '+peer.version,lanHere(peer)?'Локальная сеть':peerHere(peer)?'В сети':'Последняя связь '+linkDate(peer.last),fingerprint(peer.id)].filter(Boolean).join(' · '),peerIcon(peer))+
+ return linkDesc(peer.name,[peer.platform,peer.version&&'Herness '+peer.version,peerChannel(peer,true),'Сквозное шифрование',fingerprint(peer.id)].filter(Boolean).join(' · '),peerIcon(peer))+
  (phonePeer(peer)?option('link-scope','Проекты и права','Доступно '+peer.grants.filter(g=>g.companion&&folderFor(g.pid)).length+' из '+db.projects.length+' · Файлы, серверы и локальная сеть','folder-tree'):
   `<div class="link-label">На другом компьютере</div>`+(projects||paragraph('На втором компьютере выбери этот компьютер и нажми «Разрешить проект».')))+
  `<div class="link-label">Доступ для «${esc(peer.name)}» на этом компьютере</div>${grants}`+
@@ -383,6 +392,7 @@ function linkBody(){
 }
 function linkDraw(){
  if(!linkScreen())return
+ if(linkView.screen==='relay-setup')return relaySetup.draw()
  const show=network()?.enabled
  const body=linkBody()
  $('#link-panel').innerHTML=`${show?`<div class="link-tools">${linkView.screen==='home'?'<span>'+icon('lock',14)+'Сквозное шифрование</span>':linkNav('back','Назад')}<button data-do="link-sync">${icon('refresh-cw',14)}Обновить</button></div>`:''}
@@ -487,16 +497,26 @@ async function sendLinkedAnswer(peer,r,decline){
   $('.link-question').innerHTML=paragraph('Ответ отправлен. Жду подтверждения исполнителя.')+linkNav('retry-answer','Вернуться к вопросу','rotate-ccw')
  }
 }
+async function linkConnect(url,credentials){
+ const n=network()
+ const config=await linkIPC(n?.enabled?'reauth':credentials.token!==undefined?'configure':'login',{url,...credentials})
+ if(n?.enabled){await linkInit();return linkGo('home')}
+ clearLinkRuntime()
+ db.network={id:config.id,url:config.url,enabled:true,cursor:0,peers:[],outgoing:n?.outgoing||[],declined:[]}
+ await persist();await linkInit();return linkGo('home')
+}
 async function linkDispatch(cmd,arg){
  const n=network(),v=linkView,peer=currentPeer(),g=linkProject()
  if(cmd==='link-open'){
   popup('Компьютеры','<div id="link-panel" aria-busy="true">Проверяю подключение…</div>',true)
   modal.classList.add('link-modal')
+  if(relaySetup.locked())return linkGo('relay-setup')
   if(!linkConfig)linkConfig=await linkIPC('info')
   if(n?.enabled&&!lanSessions.size&&!linkFault)await linkTick()
   return linkGo(n?.enabled?'home':'setup')
  }
  if(!linkScreen())return
+ if(cmd==='link-relay-setup')return relaySetup.start()
  if($('#link-error'))$('#link-error').hidden=true
  if(cmd==='link-method'&&!n?.enabled){
   const key=arg==='key'
@@ -511,11 +531,7 @@ async function linkDispatch(cmd,arg){
   const url=$('#link-url').value.trim(),key=!$('#key-login').hidden
   const credentials=key?{token:$('#link-token').value.trim()}:{login:$('#link-login').value.trim(),password:$('#link-password').value}
   $('#link-token').value=$('#link-password').value=''
-  const config=await linkIPC(n?.enabled?'reauth':key?'configure':'login',{url,...credentials})
-  if(n?.enabled){await linkInit();return linkGo('home')}
-  clearLinkRuntime()
-  db.network={id:config.id,url:config.url,enabled:true,cursor:0,peers:[],outgoing:n?.outgoing||[],declined:[]}
-  await persist();await linkInit();return linkGo('home')
+  return linkConnect(url,credentials)
  }
  if(!n?.enabled)return
  if(cmd.startsWith('link-note-'))return linkNoteAction(cmd,arg,peer,g)

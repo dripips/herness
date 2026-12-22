@@ -578,6 +578,10 @@ fn open_request(origin: &Origin, number: u64) -> Result<Value> {
         "-/merge_requests"
     };
     let url = format!("https://{}/{path}/{number}", origin.name());
+    open_in_browser(&url)
+}
+
+pub(crate) fn open_in_browser(url: &str) -> Result<Value> {
     #[cfg(windows)]
     let opened = {
         use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
@@ -608,7 +612,7 @@ fn open_request(origin: &Origin, number: u64) -> Result<Value> {
     .is_ok_and(|s| s.success());
     opened
         .then_some(Value::Null)
-        .ok_or_else(|| "Не удалось открыть запрос в браузере.".into())
+        .ok_or_else(|| "Не удалось открыть ссылку в браузере.".into())
 }
 
 #[tauri::command]

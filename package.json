@@ -5,7 +5,7 @@
   "repository": "github:dripips/herness",
   "scripts": {
     "build": "node ui/build.mjs --desktop",
-    "test": "npm run build && node tests/overscroll.mjs && node tests/desktop.mjs && node tests/attachments.mjs && node tests/live.mjs && node tests/agents.mjs && node tests/graph_background.mjs && node tests/computer.mjs && node tests/auto.mjs && node tests/inbox.mjs && node tests/workflow.mjs && node tests/memory.mjs && node tests/semantic.mjs && node tests/outcomes.mjs && node tests/context.mjs && node tests/context_queue.mjs && node tests/skill_match.mjs && node tests/skills.mjs && node tests/team.mjs && node tests/link.mjs && node tests/devices.mjs && node tests/phone.mjs && node tests/generated.mjs && node tests/followups.mjs && node tests/dialogs.mjs && node tests/render.mjs && node tests/direct.mjs && node tests/changes.mjs && node tests/forge.mjs && node tests/companion.mjs && node tests/remote-forge.mjs && node tests/phone-workspace.mjs && node tests/phone-control.mjs && node tests/phone-terminal.mjs && node tests/phone-media.mjs && node tests/direct-dialog.mjs && node tests/workbench.mjs && node tests/preview.mjs && node tests/code-editor.mjs && node tests/terminal.mjs && node tests/servers.mjs && node tests/relay-account.mjs && node tests/link-login.mjs && node tests/link-stream.mjs && node tests/stress.mjs",
+    "test": "npm run build && node tests/overscroll.mjs && node tests/desktop.mjs && node tests/attachments.mjs && node tests/live.mjs && node tests/agents.mjs && node tests/graph_background.mjs && node tests/computer.mjs && node tests/auto.mjs && node tests/inbox.mjs && node tests/workflow.mjs && node tests/memory.mjs && node tests/semantic.mjs && node tests/outcomes.mjs && node tests/context.mjs && node tests/context_queue.mjs && node tests/skill_match.mjs && node tests/skills.mjs && node tests/team.mjs && node tests/link.mjs && node tests/devices.mjs && node tests/phone.mjs && node tests/generated.mjs && node tests/followups.mjs && node tests/dialogs.mjs && node tests/render.mjs && node tests/direct.mjs && node tests/changes.mjs && node tests/forge.mjs && node tests/companion.mjs && node tests/remote-forge.mjs && node tests/phone-workspace.mjs && node tests/phone-control.mjs && node tests/phone-terminal.mjs && node tests/phone-media.mjs && node tests/direct-dialog.mjs && node tests/workbench.mjs && node tests/preview.mjs && node tests/code-editor.mjs && node tests/terminal.mjs && node tests/servers.mjs && node tests/relay-account.mjs && node tests/relay-setup.mjs && node tests/relay-install.mjs && node tests/link-login.mjs && node tests/link-stream.mjs && node tests/stress.mjs",
     "test:relay-mobile": "node tests/dual-relay.mjs && node tests/lan-relay.mjs",
     "tauri": "tauri",
     "mock": "node ui/build.mjs",
@@ -37,5 +37,5 @@
     "marked": "^18.4.2",
     "playwright-core": "1.66.1"
   },
-  "version": "0.7.7"
+  "version": "0.7.8"
 }

@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:herness_mobile/chat_media.dart';
 import 'package:herness_mobile/client.dart';
 import 'package:herness_mobile/relay.dart';
 
@@ -32,10 +33,25 @@ Future<Json> server(
   }
 }
 
+// Trust the single short-lived loopback certificate inside this test zone.
+// No overrides for hostname checks or invalid certificates.
+class _LoopbackTLS extends HttpOverrides {
+  final tls = SecurityContext(withTrustedRoots: false)
+    ..setTrustedCertificatesBytes(
+      base64Decode(Platform.environment['HERNESS_TEST_CA']!),
+    );
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      super.createHttpClient(context ?? tls);
+}
+
 void main() {
-  test('Flutter client and two desktop peers with the real local relay', () async {
+  Future<void> exercise() async {
     FlutterSecureStorage.setMockInitialValues({});
     final settings = await server('bootstrap');
+    expect(Uri.parse(settings['url']).scheme, 'https');
+    final fixture = settings['fixture'] as Json;
     final codes = (settings['codes'] as List).cast<String>();
     final pcs = codes.map((c) => c.split('.')[1]).toList();
     var client = Companion(Relay());
@@ -354,9 +370,46 @@ void main() {
     expect(file['text'], 'До изменения');
     expect(file['writable'], true);
     expect(client.grant(pcs[0], keys[0])?['fullFiles'], true);
-    final config = await call(0, 'wsRead', {'path': '.env'});
-    expect(config['sensitive'], true);
-    expect(config['text'], 'MODE=demo');
+    Future<void> checkData({required bool local}) async {
+      final before = await server('wire');
+      final config = await call(0, 'wsRead', {'path': '.env'});
+      expect(config['sensitive'], true);
+      expect(config['text'], 'MODE=demo');
+      final ids = await uploadChatFiles(
+        [ChatFile(fixture['name'], utf8.encode(fixture['file']), image: false)],
+        null,
+        (action, params) => call(0, action, params),
+        (_) {},
+      );
+      final task = await call(0, 'send', {
+        'text': fixture['chat'],
+        'mode': 'direct',
+        'attachments': ids,
+      });
+      final taskId = task['id'] as String;
+      await server('finish', 0, 'Fixture response', taskId);
+      final launched = rows((await server('jobs'))['history']).last;
+      expect(launched['id'], taskId);
+      expect(launched['prompt'], contains(fixture['chat']));
+      expect(launched['prompt'], contains(fixture['file']));
+      final reply = await call(0, 'chat', {'task': taskId});
+      final message = rows(reply['messages']).first;
+      expect(message['text'], fixture['chat']);
+      expect(rows(message['media']).single['name'], fixture['name']);
+      final after = await server('wire');
+      for (final route
+          in local
+              ? ['lanIn', 'lanOut']
+              : ['https', 'wss', 'desktop', 'events']) {
+        expect(
+          after[route] - before[route],
+          greaterThanOrEqualTo(4),
+          reason: route,
+        );
+      }
+    }
+
+    await checkData(local: true);
     expect(client.grant(pcs[0], keys[0])?['pty'], true);
     final shell = await call(0, 'ptyOpen', {
       'confirmed': true,
@@ -364,8 +417,10 @@ void main() {
       'rows': 24,
     });
     final shellId = shell['id'];
-    final input = {'id': shellId, 'seq': 0, 'text': 'Привет\t'};
+    final input = {'id': shellId, 'seq': 0, 'text': fixture['shell']};
     expect((await call(0, 'ptyWrite', input))['next'], 1);
+    final localOutput = await call(0, 'ptyRead', {'id': shellId, 'offset': 0});
+    expect(localOutput['text'], fixture['shell']);
     await server('wake', 0);
     await server('online');
     await client.setSearchLan(false);
@@ -382,16 +437,40 @@ void main() {
     final disk = await server('savedFile');
     expect(disk['text'], 'После изменения');
     expect(disk['count'], 1);
-    expect(disk['lan'], ['wsRead', 'wsRead', 'ptyOpen', 'ptyWrite']);
+    expect(disk['lan'], [
+      'wsRead',
+      'wsRead',
+      'mediaUpload',
+      'send',
+      'chat',
+      'ptyOpen',
+      'ptyWrite',
+      'ptyRead',
+    ]);
+    await checkData(local: false);
     await expectLater(call(0, 'ptyWrite', input), throwsA(isA<String>()));
+    final appended = ' Привет\t${fixture['shell']}';
+    final second = await call(0, 'ptyWrite', {
+      'id': shellId,
+      'seq': 1,
+      'text': appended,
+    });
+    expect(second['next'], 2);
     final output = await call(0, 'ptyRead', {'id': shellId, 'offset': 0});
-    expect(output['text'], 'Привет\t');
-    expect(output['next'], 13);
+    final expected = '${fixture['shell']}$appended';
+    expect(output['text'], expected);
+    expect(output['next'], utf8.encode(expected).length);
     expect((await call(0, 'ptyStop', {'id': shellId}))['ok'], true);
     expect((await server('transient'))['count'], greaterThanOrEqualTo(3));
     debugPrint('PTY + hidden file across LAN → Relay, duplicate input refused');
     debugPrint(
       'Flutter → desktop file access with no Relay → save via restored Relay, once',
     );
-  }, timeout: const Timeout(Duration(seconds: 120)));
+  }
+
+  test(
+    'Flutter client and two desktop peers with the real local relay',
+    () => HttpOverrides.runWithHttpOverrides(exercise, _LoopbackTLS()),
+    timeout: const Timeout(Duration(seconds: 120)),
+  );
 }

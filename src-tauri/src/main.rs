@@ -13,6 +13,7 @@ mod link;
 mod notify;
 mod phone_access;
 mod pty;
+mod relay_setup;
 mod servers;
 mod sudo_store;
 // Unit tests substitute all OS input and capture with deterministic fakes.
@@ -837,6 +838,7 @@ fn main() {
         .plugin(tauri_plugin_notification::init())
         .manage(Activity::default())
         .manage(pty::Terminals::default())
+        .manage(relay_setup::Setup::default())
         .manage(workbench::Shell::default())
         .manage(workbench::DraftGuard::default())
         .manage(codex::Prepared::default())
@@ -866,6 +868,12 @@ fn main() {
         })
         .on_window_event(|w, e| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = e {
+                if w.state::<relay_setup::Setup>().busy() {
+                    api.prevent_close();
+                    use tauri::Emitter;
+                    let _ = w.emit("relay-setup-busy", ());
+                    return;
+                }
                 if w.state::<workbench::DraftGuard>().0.load(Ordering::Acquire) {
                     api.prevent_close();
                     use tauri::Emitter;
@@ -936,6 +944,7 @@ fn main() {
             git_info,
             list_skills,
             device_link,
+            relay_setup::relay_setup,
             watch_link,
             lan_link,
             install_skill
@@ -943,6 +952,13 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("Не удалось запустить Herness")
         .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested { ref api, .. } = event {
+                if app.state::<relay_setup::Setup>().busy() {
+                    api.prevent_exit();
+                    use tauri::Emitter;
+                    let _ = app.emit("relay-setup-busy", ());
+                }
+            }
             if matches!(event, tauri::RunEvent::Exit) {
                 app.state::<pty::Terminals>().shutdown();
                 let _ = link::stop_lan();

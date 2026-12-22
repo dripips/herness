@@ -114,6 +114,12 @@ function host({id,name,liveEvents,pollTimer}){
  window.__TAURI__={event:{listen(){}},core:{Channel:class Channel{},invoke:async(cmd,d={})=>{
   switch(cmd){
    // The transport and permissions are real. No test input reaches a shell.
+   case 'paste_attachment':{
+    // The dual-relay fixture sends a UTF-8 note. Never open a file from disk.
+    if(!/^CanaryFile_[a-f0-9]{16}\.txt$/.test(d.name))throw Error('Unexpected attachment')
+    const bytes=Uint8Array.from(atob(d.base64),c=>c.charCodeAt(0))
+    return {name:d.name,size:bytes.length,id:crypto.randomUUID().replaceAll('-',''),kind:'text',text:new TextDecoder().decode(bytes)}
+   }
    case 'pty_open':{
     if(d.cwd!==cwd||d.profile)throw Error('Incorrect terminal target')
     return {id:testbed.pty=crypto.randomUUID().replaceAll('-','')}

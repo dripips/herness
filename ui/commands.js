@@ -390,6 +390,7 @@ async function init(){
   const names=[...editedDesks].map(d=>d.title)
   notice('Есть несохранённые правки в редакторе'+(names.length?' · '+names.join(', '):'')+'. Сохрани их или закрой вкладки.')
  })
+ window.__TAURI__.event.listen('relay-setup-busy',()=>notice('Дождись завершения настройки Relay.'))
  window.__TAURI__.event.listen('busy-close',()=>notice('Сначала останови активные задачи или дождись ответа.'))
 }
 init().catch(fail)

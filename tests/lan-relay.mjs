@@ -11,6 +11,7 @@ import {join} from 'node:path'
 import {setTimeout as delay} from 'node:timers/promises'
 import {start} from '../relay/server.mjs'
 import {bridge} from './link-harness.mjs'
+import {inspectWire} from './relay-wire.mjs'
 
 const dir=await mkdtemp(join(tmpdir(),'herness-lan-loopback-'))
 const random=()=>randomBytes(16).toString('hex')
@@ -18,6 +19,8 @@ const token=randomBytes(32).toString('base64url'),session=random(),lease=random(
 const route='/test/'+random()
 const options={dbPath:join(dir,'relay.sqlite'),token}
 const incoming=[]
+const wire=inspectWire([session,lease,key,nonce,'Loopback','lanChallenge','lanConfirm','lanReady','wsSave','requestPresence'])
+let localHop
 const desktop=bridge(join(dir,'desktop'),({event,value})=>{
  if(event==='lan'&&value.type==='message')incoming.push(value)
 })
@@ -64,7 +67,11 @@ async function control(op){
   await send({type:'paired',name:'Fixture',nonce},false)
   await hello(false)
   break
- case 'lan':return desktop.call({op:'lan',peers:[{id:phone,session}]})
+ case 'lan':{
+  const {port}=await desktop.call({op:'lan',peers:[{id:phone,session}]})
+  localHop=await wire.local(port)
+  return {port:localHop.port}
+ }
  case 'presence':
   assert.equal((await read(true,'hello')).requestPresence,true)
   await hello(true)
@@ -110,8 +117,13 @@ try{
   env:{...process.env,HERNESS_TEST_ORIGIN:address}
  })
  const [exit]=await once(child,'close')
+ if(exit===0){
+  assert.ok(wire.counts.lanIn>=5&&wire.counts.lanOut>=4,'Missing LAN handshake or application frames')
+  console.log('Verified opaque LAN frames',wire.counts.lanIn,wire.counts.lanOut)
+ }
  process.exitCode=exit??1
 }finally{
+ localHop?.close()
  controlServer.close()
  await desktop.close()
  await relay?.close()

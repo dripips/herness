@@ -104,7 +104,7 @@ impl Profile {
     fn ssh(&self) -> bool {
         matches!(self.protocol.as_str(), "ssh" | "sftp")
     }
-    fn openssh_base(sftp: bool) -> Command {
+    pub(crate) fn openssh_base(sftp: bool) -> Command {
         let mut c = binary(if sftp { "sftp" } else { "ssh" });
         c.args([
             "-oBatchMode=yes",

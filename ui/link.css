@@ -112,3 +112,60 @@ dialog.link-modal.wide{width:min(624px,94vw)}
  .scope-full,#link-panel .scope-row select{width:100%}
  .scope-toolbar{flex-wrap:wrap}
 }
+
+/* Private Relay installation */
+.relay-entry,.relay-heading,.relay-privacy,.relay-plan li,.relay-progress li,.relay-key,#relay-setup summary{display:flex;gap:12px;align-items:center}
+.relay-entry{width:100%;margin:16px 0;padding:12px 16px;text-align:left;background:var(--mint);border-radius:var(--radius-lg);line-height:1.55}
+#link-panel>#link-error[hidden]:first-child+.relay-entry{margin-top:0}
+.relay-entry:hover{background:#dcefe9}
+.relay-entry strong{font-size:14px}
+.relay-entry>.icon:last-child{margin-left:auto}
+.relay-entry>.icon,.relay-heading>.icon,.relay-privacy>.icon,.relay-plan .icon,.relay-progress .icon{flex:none;color:var(--accent)}
+.relay-heading{margin:0 0 16px;line-height:1.45}
+.relay-heading h3{margin:0;font-size:17px;font-weight:600;letter-spacing:-.02em;outline:none}
+.relay-heading small{margin-top:3px}
+#relay-setup small,.relay-entry small{font-size:13px;color:var(--muted)}
+#relay-setup fieldset{margin:0;padding:0;border:0;min-width:0}
+#relay-setup .portable-field{margin:0 0 12px}
+#relay-setup summary{gap:4px;padding:8px 10px;margin-bottom:8px;background:var(--fill);border-radius:var(--radius-md);cursor:pointer;font-weight:550;list-style:none}
+#relay-setup summary:hover{background:var(--hover)}
+#relay-setup summary::-webkit-details-marker{display:none}
+#relay-setup summary small{margin-left:auto;font-weight:400}
+#relay-setup details[open] summary small{display:none}
+#relay-setup details[open] summary .icon{transform:rotate(90deg)}
+.relay-fields{display:grid;gap:12px;grid-template-columns:1fr minmax(88px,24%);margin-top:8px}
+.relay-fields label{min-width:0}
+.relay-privacy,.relay-keep{margin:16px 0 0;padding:12px 16px;background:var(--light);border-radius:var(--radius-md)}
+.relay-privacy,.relay-plan li{align-items:flex-start}
+.relay-privacy>.icon,.relay-plan .icon{margin-top:2px}
+.relay-privacy small{margin-top:2px}
+.relay-plan,.relay-progress{padding:0;margin:0;list-style:none}
+.relay-plan li{margin:12px 0}
+#relay-setup .check{display:flex;gap:10px;align-items:center;margin:16px 0 0;font-weight:550;cursor:pointer}
+#relay-setup .check input{width:17px;height:17px}
+.relay-terms{margin:2px 0 0 27px;gap:4px;font-size:13px;color:var(--accent);line-height:1.75}
+.relay-terms:hover{background:transparent;text-decoration:underline}
+.relay-progress{margin-block:12px;border-block:1px solid var(--line);padding-block:8px}
+.relay-progress li{padding-block:7px}
+.relay-progress .pending,.relay-progress .pending .icon{color:var(--muted)}
+.relay-progress [aria-current]{color:var(--accent);font-weight:600}
+.relay-spin{display:inline-flex;animation:relay-turn 1s linear infinite}
+@keyframes relay-turn{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.relay-spin{animation:none}}
+.relay-key{gap:8px;margin:6px 0 10px;flex-wrap:wrap}
+.relay-key input{background:var(--fill);padding:10px 12px;flex:1 1 124px;border-radius:var(--radius-md);border:0}
+#relay-setup .end{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding-block:12px;margin:16px 0 -12px}
+#modal.link-modal:has(#relay-setup){scroll-padding-bottom:72px}
+#relay-setup button:disabled{opacity:.55;cursor:default}
+@media(max-width:440px){
+ #modal.link-modal:has(#relay-setup){scroll-padding-bottom:92px}
+ #relay-setup small{font-size:12px}
+ .relay-privacy{padding:10px;gap:8px;margin-top:12px}
+ #relay-setup .end{display:grid;grid-template-columns:max-content minmax(0,1fr)}
+ #relay-setup .end button:only-child{grid-column:1/-1}
+ .relay-key button.plain{flex:1 1 100%}
+ #relay-setup summary{flex-wrap:wrap}
+ #relay-setup summary small{margin-left:20px}
+ .relay-terms{margin-left:0}
+ .relay-fields{grid-template-columns:minmax(0,1fr) 74px;gap:8px}
+}

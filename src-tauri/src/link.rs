@@ -467,6 +467,28 @@ fn receive(device: &Device, page: Page, mut cursor: u64) -> Value {
     data
 }
 
+// Test a newly installed server independently of the current identity and pairs.
+pub(crate) fn verify_setup(url: &str, token: &str) -> Result<()> {
+    let url = origin(url)?;
+    if !url.starts_with("https://") {
+        return Err(ADDRESS.into());
+    }
+    check_token(token)?;
+    let inbox = random::<32>()?
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect::<String>();
+    let relay = Relay {
+        url,
+        token: token.to_owned(),
+    };
+    relay
+        .poll(&inbox, 0)
+        .map_err(|_| "Проверь DNS, доступность HTTPS на порту 443 и сертификат сервера.")?;
+    stream::probe(&relay, &inbox)
+        .map_err(|_| "HTTPS работает. Проверь передачу WebSocket на /v1/events.".into())
+}
+
 pub fn call(dir: &Path, req: Value) -> Result<Value> {
     const DISCONNECTED: &str = "Сначала подключи сервер связи.";
     const INVALID: &str = "Проверь параметры сообщения.";
@@ -788,6 +810,16 @@ mod tests {
         let (a, b) = (Temp::new(), Temp::new());
         let config = json!({"op":"configure","url":url,"token":TOKEN});
         let sender = a.request(config.clone());
+        // A setup probe must not replace a configured connection or the
+        // active stream. Only the fixture itself can use HTTP loopback.
+        assert!(verify_setup(url, TOKEN).is_err());
+        let target = Relay {
+            url: url.into(),
+            token: TOKEN.into(),
+        };
+        let inbox = "1".repeat(64);
+        target.poll(&inbox, 0).unwrap();
+        stream::probe(&target, &inbox).unwrap();
         let receiver = b.request(config);
         assert_ne!(sender["id"], receiver["id"]);
         assert_eq!(

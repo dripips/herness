@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'client.dart';
+import 'html_preview.dart';
 import 'terminal.dart';
 import 'theme.dart';
 
@@ -20,7 +21,10 @@ class WorkspacePage extends StatefulWidget {
     required this.device,
     required this.projectKey,
     required this.servers,
-  });
+    this.initialFile,
+  }) : assert(!servers || initialFile == null);
+
+  final String? initialFile;
 
   final Companion client;
   final String device, projectKey;
@@ -47,7 +51,12 @@ class _WorkspacePageState extends State<WorkspacePage> {
   }
 
   @override
-  Widget build(BuildContext context) => _Browser(scope: scope);
+  Widget build(BuildContext context) {
+    final file = widget.initialFile;
+    return file == null || widget.servers
+        ? _Browser(scope: scope)
+        : _Editor(scope: scope, path: file, server: null);
+  }
 }
 
 // Bind open pages to the original pairing. Losing the network is temporary,
@@ -579,6 +588,11 @@ class _EditorState extends State<_Editor> {
   bool writable = false, loading = false, saving = false, saved = false;
   bool confirming = false;
   bool sensitive = false, obscured = false;
+  bool preview = true;
+  bool get supportsPreview =>
+      !sensitive &&
+      version.isNotEmpty &&
+      RegExp(r'\.html?$', caseSensitive: false).hasMatch(filename);
   late final AppLifecycleListener lifecycle;
 
   _Scope get scope => widget.scope;
@@ -886,17 +900,29 @@ class _EditorState extends State<_Editor> {
             ],
           ),
           actions: [
+            if (supportsPreview)
+              IconButton(
+                tooltip: preview ? 'Показать код' : 'Предпросмотр HTML',
+                icon: Icon(preview ? Icons.code : Icons.web_outlined),
+                onPressed: loading || saving
+                    ? null
+                    : () {
+                        focus.unfocus();
+                        setState(() => preview = !preview);
+                      },
+              ),
             IconButton(
               onPressed: loading || saving || !scope.online ? null : _read,
               icon: const Icon(Icons.refresh),
               tooltip: 'Перечитать файл',
             ),
-            IconButton(
-              onPressed: canEdit && dirty && limit.isEmpty ? _save : null,
-              icon: const Icon(Icons.save_outlined),
-              color: Hn.green,
-              tooltip: 'Сохранить',
-            ),
+            if (!supportsPreview || !preview || dirty)
+              IconButton(
+                onPressed: canEdit && dirty && limit.isEmpty ? _save : null,
+                icon: const Icon(Icons.save_outlined),
+                color: Hn.green,
+                tooltip: 'Сохранить',
+              ),
           ],
         ),
         body: SafeArea(
@@ -905,7 +931,14 @@ class _EditorState extends State<_Editor> {
               if (problem.isNotEmpty) _message(problem),
               if (loading || saving)
                 const LinearProgressIndicator(minHeight: 2),
-              if (version.isNotEmpty) ...[
+              if (supportsPreview && preview)
+                Expanded(
+                  child: HtmlPreview(
+                    key: ValueKey(readNumber),
+                    html: text.text,
+                  ),
+                )
+              else if (version.isNotEmpty) ...[
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Hn.sm),
                   child: Row(

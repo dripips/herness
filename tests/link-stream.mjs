@@ -97,6 +97,10 @@ try {
   await p.waitForFunction(() => testbed.notifications?.includes('offline'))
   const startPolls = polls
   await p.waitForFunction(() => testbed.calls.filter(c => c.op === 'poll').length >= 2)
+  // The webview records an invocation before the native HTTP call reaches
+  // this proxy. Wait for delivery, including a rejected Upgrade, on the wire.
+  const signal = AbortSignal.timeout(5000)
+  while (polls <= startPolls || denied < 1) await once(old, 'request', { signal })
   assert.ok(polls > startPolls && denied >= 1)
   assert.equal(await p.getByText('В реальном времени', { exact: false }).count(), 0)
   assert.deepEqual(legacy.errors, [])

@@ -17,6 +17,7 @@ FILES = (
 RELAY = ("relay/auth.mjs", "relay/auth.test.mjs", "relay/events.mjs", "relay/events.test.mjs",
          "relay/package.json", "relay/package-lock.json", "relay/fail2ban-filter.conf", "relay/fail2ban-jail.local",
          "relay/ACCOUNT.md", "relay/README.md", "relay/server.mjs", "relay/server.test.mjs", "relay/bench.mjs",
+         "relay/install/check.sh", "relay/install/install.sh",
          "relay/herness-relay.service", "relay/Caddyfile.example", "relay/nginx-ip.conf.example")
 TREES = (".github", "ui", "tests", "scripts", "src-tauri/icons", "src-tauri/src")
 

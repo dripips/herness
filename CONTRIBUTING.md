@@ -26,6 +26,8 @@ npm run tauri -- dev
 
 ## Проверки
 
+Для тестов мастера Relay понадобятся Bash и tar. `node tests/relay-install.mjs` выполняет сценарии в изолированных каталогах с имитацией системных команд. Для локальных TLS-тестов `npm run test:relay-mobile` понадобятся OpenSSL, Flutter и тестовый мост из `node tests/link-harness.mjs --build`.
+
 | Что изменилось | Что запустить |
 | --- | --- |
 | Прокрутка окна | `node tests/overscroll.mjs` в Chrome. Для WebKit задай `HERNESS_TEST_BROWSER=webkit`, при необходимости укажи `HERNESS_WEBKIT_PATH`. |

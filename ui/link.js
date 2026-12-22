@@ -85,7 +85,7 @@ function refreshLan(stop=false){
    if(!trusted(peer)||peer.lan!==true||!peers.some(x=>x.id===peer.id&&x.session===peer.session))return
    if(event.type==='message'){
     if(!lanHere(peer)||event.data?.session!==peer.session||!['hello','desk','revoke'].includes(event.data.type))return
-    receiveLink(event).then(async()=>{
+    receiveLink(event,true).then(async()=>{
      if(event.data.type==='revoke')await persist()
      if(event.data.type!=='desk')linkRefresh()
     }).catch(linkFailure)
@@ -247,7 +247,7 @@ async function heartbeat(peer,eventsOnly=false){
  await peerSend(peer,message)
  sentPhoneEvents.set(peer,stamp)
 }
-function receiveHeartbeat(peer,m){
+function receiveHeartbeat(peer,m,local){
  if(!linkKey(m.lease)||!linkFresh(m.at,40000)||!linkString(m.name,40)||!linkString(m.version,20)||
   !['macOS','Windows','iOS','Android'].includes(m.platform)||!Array.isArray(m.projects)||m.projects.length>32||
   m.at<=(linkPresence.get(peer.id)?.at??0))return
@@ -264,7 +264,7 @@ function receiveHeartbeat(peer,m){
  }
  delete peer.pairing
  peer.control=m.control===1;peer.projects=projects;peer.name=m.name;peer.platform=m.platform;peer.version=m.version;peer.last=m.at;peer.ready=m.ready===true
- linkPresence.set(peer.id,{lease:m.lease,at:m.at})
+ linkPresence.set(peer.id,{lease:m.lease,at:m.at,local})
  if(['iOS','Android'].includes(m.platform)&&m.watch!==undefined)watchPhone(peer,m.watch,m.at)
  // Restore fresh leases as soon as the paired phone resumes. Ordinary
  // heartbeats never trigger a reciprocal send.
@@ -447,7 +447,7 @@ function receiveStatus(peer,m){
   if(db.inboxSettings.desktop&&(!db.inboxSettings.questionsOnly||kind==='question'))invoke('desktop_notify',{kind}).catch(()=>{})
  }
 }
-async function receiveLink({from,data:m}){
+async function receiveLink({from,data:m},local=false){
  if(!linkId(from)||from===network().id||!m||m.v!==1||!linkFresh(m.at,3600000))return
  const peer=findPeer(from)
  if(linkCandidate&&(!linkInvitation||!linkFresh(linkInvitation.at,600000)))linkCandidate=null
@@ -464,7 +464,7 @@ async function receiveLink({from,data:m}){
  }
  if(!trusted(peer)||peer.session!==m.session)return
  if(m.type==='revoke'){dropPeer(peer);return}
- if(m.type==='hello')return receiveHeartbeat(peer,m)
+ if(m.type==='hello')return receiveHeartbeat(peer,m,local)
  if(peer.pairing||!linkKey(m.key))return
  if(m.type==='note')return linkNoteReceive(peer,m)
  if(!linkKey(m.request))return

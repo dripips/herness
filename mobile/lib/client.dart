@@ -485,7 +485,7 @@ class Companion extends ChangeNotifier {
       'projects': [],
       'platform': Platform.isIOS ? 'iOS' : 'Android',
       'name': Platform.isIOS ? 'iPhone' : 'Телефон',
-      'version': '0.7.7',
+      'version': '0.7.8',
       'ready': true,
     });
   }

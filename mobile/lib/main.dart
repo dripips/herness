@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show mapEquals;
 
 import 'client.dart';
 import 'chat_media.dart';
+import 'chat_markdown.dart';
 import 'chat_settings.dart';
 import 'relay.dart';
 import 'changes.dart';
@@ -1024,6 +1025,31 @@ class _ChatState extends _Watching<ChatPage> {
     }
   }
 
+  Future<void> _openProjectFile(String path) async {
+    final link = channel;
+    if (!link.connected || link.grant?['workspace'] != true) {
+      final message = !link.connected
+          ? 'Подключись к компьютеру, чтобы открыть файл.'
+          : 'Разреши доступ к файлам этого проекта для телефона в разделе «Компьютеры».';
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => WorkspacePage(
+          client: link.client,
+          device: link.device,
+          projectKey: link.key,
+          servers: false,
+          initialFile: path,
+        ),
+      ),
+    );
+  }
+
   Widget message(Json msg) {
     final mine = msg['role'] == 'user';
     return Align(
@@ -1061,7 +1087,13 @@ class _ChatState extends _Watching<ChatPage> {
             ),
             const SizedBox(height: 5),
             if (word(msg['text']).isNotEmpty)
-              SelectableText(word(msg['text']), style: Hn.body),
+              if (mine)
+                SelectableText(word(msg['text']), style: Hn.body)
+              else
+                ChatMarkdown(
+                  text: word(msg['text']),
+                  onProjectFile: _openProjectFile,
+                ),
             for (final (index, media) in rows(msg['media']).indexed)
               if (id != null)
                 _ChatAttachment(

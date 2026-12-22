@@ -172,12 +172,13 @@ pub fn watch(dir: &Path, notify: impl Fn(&'static str) -> bool + Send + 'static)
 
 type StreamResult = std::result::Result<(), Box<dyn std::error::Error>>;
 
-fn connect(
+type Socket = tungstenite::WebSocket<Box<dyn Duplex>>;
+
+fn dial(
     relay: &Relay,
     id: &str,
-    generation: u64,
-    notify: impl Fn(&'static str) -> bool,
-) -> StreamResult {
+    generation: Option<u64>,
+) -> std::result::Result<(Socket, TcpStream), Box<dyn std::error::Error>> {
     let url = url::Url::parse(&relay.url)?;
     let host = url.host_str().ok_or(ADDRESS)?.trim_matches(['[', ']']);
     let port = url.port_or_known_default().ok_or(ADDRESS)?;
@@ -195,10 +196,10 @@ fn connect(
     stream.set_write_timeout(Some(timeout))?;
     stream.set_nodelay(true)?;
     let control = stream.try_clone()?;
-    {
+    if let Some(generation) = generation {
         let mut live = LISTENER.lock().map_err(|_| OFFLINE)?;
         if live.generation != generation {
-            return Ok(());
+            return Err(OFFLINE.into());
         }
         live.socket = Some(stream.try_clone()?);
     }
@@ -230,8 +231,37 @@ fn connect(
         // origin() only accepts HTTP on literal 127.0.0.1.
         Box::new(stream)
     };
-    let (mut socket, _) =
+    let (socket, _) =
         tungstenite::client::client_with_config(request, io, Some(config)).map_err(|_| OFFLINE)?;
+    Ok((socket, control))
+}
+
+// The installer checks a disposable inbox without replacing the live watcher.
+pub(super) fn probe(relay: &Relay, inbox: &str) -> StreamResult {
+    let (mut socket, _) = dial(relay, inbox, None)?;
+    let Frame::Text(payload) = socket.read()? else {
+        return Err(PROTOCOL.into());
+    };
+    let Event::Ready {
+        delivery: Some(method),
+    } = serde_json::from_str(&payload)?
+    else {
+        return Err(PROTOCOL.into());
+    };
+    if method != "message" {
+        return Err(PROTOCOL.into());
+    }
+    let _ = socket.close(None);
+    Ok(())
+}
+
+fn connect(
+    relay: &Relay,
+    id: &str,
+    generation: u64,
+    notify: impl Fn(&'static str) -> bool,
+) -> StreamResult {
+    let (mut socket, control) = dial(relay, id, Some(generation))?;
     let mut ready = false;
     loop {
         match socket.read()? {

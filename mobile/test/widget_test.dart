@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herness_mobile/changes.dart';
 import 'package:herness_mobile/client.dart';
+import 'package:herness_mobile/html_preview.dart';
 import 'package:herness_mobile/main.dart';
 import 'package:herness_mobile/relay.dart';
 
@@ -53,6 +54,7 @@ class _Desktop extends Companion {
   }
 
   List<String>? directory;
+  String answer = 'Первый ответ';
   int? messageCount;
   bool get busy => ['active', 'waiting'].contains(task['state']);
   @override
@@ -114,6 +116,12 @@ class _Desktop extends Companion {
     calls.add({'action': action, 'params': params});
     if (blocked.containsKey(action)) return await blocked[action]!.future;
     switch (action) {
+      case 'wsRead':
+        return {
+          'version': 'demo1',
+          'writable': true,
+          'text': '<h1>Три макета</h1>',
+        };
       case 'wsList':
         return {
           'entries': [
@@ -163,7 +171,7 @@ class _Desktop extends Companion {
             else
               {
                 'role': 'assistant',
-                'text': 'Первый ответ',
+                'text': answer,
                 'index': 1,
                 'model': 'Codex',
               },
@@ -286,6 +294,49 @@ Future<void> _open(
 }
 
 void main() {
+  const reply = '**Варианты** [Три макета](<[проект]/reports/side bar.html>)';
+  testWidgets(
+    'A saved HTML answer opens only on tap in its original project, and closes on revocation',
+    (tester) async {
+      final desktop = _Desktop()..answer = reply;
+      desktop.project['workspace'] = true;
+      await _open(tester, desktop, width: 320);
+      await _tap(tester, find.text(_title));
+      expect(desktop.requests('wsRead'), isEmpty);
+      await _tap(tester, find.text('Открыть HTML'));
+      expect(desktop.requests('wsRead').single, {
+        'path': 'reports/side bar.html',
+      });
+      expect(
+        tester.widget<HtmlPreview>(find.byType(HtmlPreview)).html,
+        '<h1>Три макета</h1>',
+      );
+      await _tap(tester, find.byTooltip('Показать код'));
+      expect(find.byType(HtmlPreview), findsNothing);
+      expect(find.text('<h1>Три макета</h1>'), findsOneWidget);
+      await _tap(tester, find.byTooltip('Предпросмотр HTML'));
+      expect(find.byType(HtmlPreview), findsOneWidget);
+      expect(desktop.requests('wsRead'), hasLength(1));
+      expect(desktop.requests('wsSave'), isEmpty);
+      desktop.project['workspace'] = false;
+      desktop.update(2);
+      await tester.pumpAndSettle();
+      expect(find.byType(HtmlPreview), findsNothing);
+      expect(find.text('Доступ отозван на компьютере.'), findsOneWidget);
+    },
+  );
+
+  testWidgets('Project links cannot read files through chat-only access', (
+    tester,
+  ) async {
+    final desktop = _Desktop()..answer = reply;
+    await _open(tester, desktop);
+    await _tap(tester, find.text(_title));
+    await _tap(tester, find.text('Открыть HTML'));
+    expect(find.textContaining('Разреши доступ к файлам'), findsOneWidget);
+    expect(desktop.requests('wsRead'), isEmpty);
+  });
+
   testWidgets(
     'Local pairing works with expired Relay login. Each workspace has its own permission',
     (tester) async {
