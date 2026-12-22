@@ -1,0 +1,84 @@
+*{box-sizing:border-box}
+:root{--accent:#087656;--line:#e4e9e6;--soft:#66736c;--p:22px;font:14px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#1b2520;letter-spacing:-.018em}
+body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100dvh;background:radial-gradient(#bed0c766 .8px,transparent 1px) 0 0/19px 19px,#edf3ef}
+#workspace{display:flex;flex-direction:column;overflow:hidden;background:#fcfdfc;width:min(410px,100%);height:min(844px,100dvh - 40px);border:1px solid #d5dfd9;border-radius:32px;box-shadow:0 24px 80px #173c2c14,0 6px 12px #173c2c0a}
+button,textarea{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;padding:0}
+button,.brand,header,nav,.line,.agent,.kicker,.context,.pending,.chosen,.online,.result,.info,.empty{display:flex;align-items:center;gap:8px}
+button{cursor:pointer;border-radius:10px;font-weight:530;min-height:40px;text-align:left;transition:background .15s,transform .15s}
+button:active{transform:scale(.987)}
+button:focus-visible,textarea:focus-visible{outline:2px solid #129861;outline-offset:2px}
+button:disabled{opacity:.52;cursor:default}
+strong{font-size:16px;letter-spacing:-.025em;font-weight:630;line-height:1.45}
+svg{display:block;flex:none}
+.icon{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.logo,.lead.mark,.kicker{color:var(--accent)}
+header,nav,.line,.context{justify-content:space-between}
+header{height:68px;flex-shrink:0;padding:0 var(--p);border-bottom:1px solid var(--line);background:white}
+.brand{font-size:18px;font-weight:720;letter-spacing:-.045em}
+.tag{color:#5d6e65;font-size:11px;font-weight:540;border:1px solid #e1e7e3;border-radius:6px;padding:3px 6px}
+.bell,.back{justify-content:center;position:relative;width:40px}
+.bell{margin-left:auto;margin-right:-7px}
+.back{margin-left:-13px}
+.badge{position:absolute;height:10px;width:10px;top:7px;right:9px;border-radius:10px;background:var(--accent);border:1.5px solid white}
+main{flex:1;overflow:auto;scrollbar-width:thin;padding:26px var(--p) 20px}
+h1,h2,p{margin:0}
+h1{font-size:29px;font-weight:665;letter-spacing:-.05em}
+h2{font-size:16px;font-weight:640;letter-spacing:-.032em;margin:28px 0 13px}
+.lead{margin:7px 0 23px;font-size:14px;color:var(--soft);line-height:1.45}
+.tile{border:1px solid var(--line);background:#fff;box-shadow:0 2px 6px #173c2c04;border-radius:17px;padding:0 16px;margin-top:12px}
+.device,.project,.entry{width:100%;padding:18px 0;gap:13px;border-radius:0}
+.tile button+button{border-top:1px solid var(--line)}
+.project>.icon,.device>.icon,.entry>.icon{color:#7a8780}
+.symbol{width:46px;height:46px;display:grid;place-items:center;background:#e8f4ee;color:#086b4d;border-radius:14px}
+.tile:nth-of-type(even) .device .symbol,.project:nth-child(odd) .symbol{background:#edf1f9;color:#435879}
+.detail{display:flex;flex:1;flex-direction:column;gap:3px}
+small,.line button,.note{font-size:12px;color:var(--soft);font-weight:440;line-height:1.55}
+.line{border-top:1px solid #eef0ef;min-height:47px}
+.line button{color:#5f6b65;font-size:11.5px}
+.online{font-size:12px;font-weight:550;color:var(--accent);gap:7px}
+i{width:7px;height:7px;background:#0b9469;border-radius:10px}
+.off{color:#6b756e}
+.off i{background:#a6afa9}
+.empty{font-size:13px;color:var(--soft);border:1px dashed #dce4df;border-radius:14px;line-height:1.5;padding:18px;gap:14px}
+.note{margin-top:19px}
+nav,.foot{flex-shrink:0;background:white;border-top:1px solid var(--line);padding:11px var(--p) max(env(safe-area-inset-bottom),15px)}
+nav button{flex:1;flex-direction:column;font-size:11px;color:var(--soft);gap:6px;position:relative}
+nav button.selected{color:var(--accent);font-weight:620}
+nav .badge{top:-1px;left:calc(50% + 3px)}
+.location,main>.context{margin:-8px 0 17px;color:var(--soft);font-size:13px}
+.location{width:100%}
+.location .online{margin-left:auto}
+.info{align-items:flex-start;color:var(--soft);font-size:12px;line-height:1.6;margin-top:20px;gap:11px}
+.welcome{text-align:center;padding-top:10vh}
+.welcome .mark{margin:auto}
+.welcome h2{margin-top:16px;font-size:20px}
+.welcome button{border:1px solid var(--line);margin:18px auto 0;background:white;font-size:13px;padding:12px 14px;gap:14px;line-height:1.5}
+.foot{border:0;background:none}
+.composer{background:white;border:1px solid #d9e3dd;border-radius:18px;padding:13px;box-shadow:0 3px 8px #173c2c08}
+.composer textarea{width:100%;resize:none;font-size:16px;line-height:1.5}
+.composer .context{color:var(--soft);font-size:12px}
+.send{width:40px;justify-content:center;margin-left:auto;background:var(--accent);color:white;border-radius:12px}
+.bubble{margin:16px 0 25px auto;width:fit-content;max-width:92%;background:#edf2ef;padding:13px 15px;line-height:1.55;border-radius:18px 18px 4px 18px;overflow-wrap:anywhere;white-space:pre-wrap}
+.agent,.kicker{font-size:13px;font-weight:610}
+.agent small{margin-left:auto}
+.ask,.result{padding:18px}
+.ask strong{display:block;margin:11px 0 15px;font-size:17px}
+.ask button{width:100%;justify-content:space-between;line-height:1.4;padding:12px 0;gap:15px}
+.ask button:first-of-type{background:var(--accent);color:white;padding:13px}
+.ask button+button{border:none;padding-bottom:0}
+.pending,.chosen,.result{margin-top:14px;color:var(--accent);font-size:13px}
+.result{align-items:flex-start}
+.result p{color:var(--soft);line-height:1.6;margin-top:6px}
+.stop{justify-content:center;color:#6b756e;margin:auto;padding:0 15px;font-size:13px;border:1px solid var(--line)}
+.entry .symbol{width:38px;height:38px;border-radius:11px}
+.entry .ask{background:#fff2e1;color:#ab6519;padding:0}
+.entry strong{font-size:14px}
+#toast{display:none;position:fixed;top:max(86px,50dvh - 350px);width:min(360px,100% - 30px);z-index:10}
+#toast.visible{display:block}
+#toast button{background:#172a22;color:white;font-size:13px;box-shadow:0 7px 21px #12281b21;width:100%;border-radius:16px;padding:14px;gap:12px}
+#toast button .icon:last-child{margin-left:auto}
+@media(max-width:500px){
+ #workspace{height:100vh;height:100dvh;width:100vw;border:0;border-radius:0}
+ #toast{top:70px}
+}
+@media(max-width:360px){:root{--p:16px}main{padding-top:18px}.tile{padding-inline:13px}.detail strong{font-size:14px}.device,.entry,.project{gap:10px}.ask{padding-block:14px}}

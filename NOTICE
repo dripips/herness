@@ -1,0 +1,19 @@
+Herness
+Copyright (C) 2026 Herness contributors
+
+SPDX-License-Identifier: GPL-3.0-only
+
+Herness is free software. You can redistribute it and/or modify it under
+the terms of version 3 of the GNU General Public License as published by
+the Free Software Foundation.
+
+Herness is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY, including the implied warranties of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for the complete terms.
+
+Source, build scripts and release tags: https://github.com/dripips/herness
+Each release links to its corresponding source under the same tag.
+
+Third-party software, models, fonts and other assets retain their own
+licenses. See the accompanying third-party notices and the licenses in
+the bundled runtime. Codex CLI is installed separately by the user.

@@ -1,0 +1,72 @@
+{
+  "phase": "new",
+  "lagMsEachWay": 60,
+  "events": [
+    {
+      "event": 1,
+      "elapsedMs": 161,
+      "matched": true,
+      "via": "push"
+    },
+    {
+      "event": 2,
+      "elapsedMs": 155,
+      "matched": true,
+      "via": "push"
+    },
+    {
+      "event": 3,
+      "elapsedMs": 154,
+      "matched": true,
+      "via": "push"
+    },
+    {
+      "event": 4,
+      "elapsedMs": 168,
+      "matched": true,
+      "via": "push"
+    },
+    {
+      "event": 5,
+      "elapsedMs": 152,
+      "matched": true,
+      "via": "push"
+    },
+    {
+      "event": 6,
+      "elapsedMs": 164,
+      "matched": true,
+      "via": "push"
+    }
+  ],
+  "phoneHttp": {
+    "send": 0,
+    "poll": 0
+  },
+  "relayHttp": {
+    "send": 6,
+    "poll": 0
+  },
+  "desktopHttp": {
+    "send": 6,
+    "poll": 0
+  },
+  "desktopIpc": {
+    "send": 6,
+    "poll": 0,
+    "notifications": 0,
+    "outbound": [
+      "hello",
+      "hello",
+      "hello",
+      "hello",
+      "hello",
+      "hello"
+    ]
+  },
+  "medianMs": 158,
+  "meanMs": 159,
+  "minMs": 152,
+  "maxMs": 168,
+  "streams": 1
+}

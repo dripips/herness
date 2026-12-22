@@ -1,0 +1,23 @@
+.followups{margin-bottom:8px;max-height:min(20vh,170px);overflow:auto;overscroll-behavior:contain}
+.followup{display:flex;align-items:flex-start;gap:8px;padding:4px 7px 4px 12px;border-radius:10px;background:#f2f6fc;color:#415f8e;font-size:12px}
+.followup+.followup{margin-top:4px}
+.followup.paused{background:#fff5e8;color:#80501f}
+.followup details{flex:1;min-width:0}
+.followup summary,.followup-edit{display:flex;align-items:center;gap:7px;min-height:30px;cursor:pointer}
+.followup summary{list-style:none;padding:0;background:transparent}
+.followup summary .icon:last-child{margin-left:auto}
+.followup summary::-webkit-details-marker{display:none}
+.followup summary strong{font-weight:600;white-space:nowrap;flex:none}
+.followup summary .cut{color:#26352e}
+.followup details[open] summary .icon:last-child{transform:rotate(180deg)}
+.followup details p,.followup details small{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:5px 0}
+.followup-edit{border-radius:7px;padding:0 6px;font-weight:550;white-space:nowrap;color:inherit}
+.followup .ib{width:30px;height:30px;flex:none}
+.followup .ib:hover{color:#a0391b}
+.followup-edit:hover,.followup summary:hover{background:#e2ebf7}
+.followup.paused :is(.followup-edit,summary):hover{background:#fae9d1}
+.compose .queue-stop{margin-left:auto;color:#a0391b}
+.compose .queue-stop .icon{fill:currentColor}
+.compose .queue-stop+.send{margin-left:0}
+@media(max-height:650px){.followups{max-height:88px}}
+@media(max-width:820px){.followup,.followup summary{gap:4px}.followup-edit .icon{display:none}}

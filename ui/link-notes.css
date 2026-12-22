@@ -1,0 +1,10 @@
+#link-note-offer .pair,#link-note-inbox .pair{display:grid;gap:6px;overflow-wrap:anywhere;line-height:1.55}
+#link-note-offer .pair small,#link-note-inbox .pair small{color:var(--muted);font-size:12px}
+#link-note-offer .end,#link-note-inbox .end{padding:0 12px 12px;margin:0}
+#link-note-offer .end{padding-top:10px;border-top:1px solid var(--line)}
+#link-note-offer input{flex-shrink:0;width:16px;height:16px}
+#link-note-offer label:has(input:checked){background:var(--light)}
+#link-note-inbox{margin:18px 0}
+#link-note-inbox .portable-item{cursor:text;user-select:text;padding-bottom:0}
+#link-note-inbox .portable-copy{max-height:none;overflow:visible}
+#link-note-inbox .portable-item:hover{background:transparent}

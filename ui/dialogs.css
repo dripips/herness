@@ -1,0 +1,221 @@
+/* One bounded surface. Only the body or a specialised list scrolls. */
+#modal {
+ --dialog-width: 536px;
+ --dialog-pad: 24px;
+ --dialog-gap: clamp(8px,2.4vmin,24px);
+ width: var(--dialog-width);
+ max-width: calc(100vw - 2 * var(--dialog-gap));
+ max-height: calc(100vh - 2 * var(--dialog-gap));
+ max-height: calc(100dvh - 2 * var(--dialog-gap));
+ margin:auto;
+ padding:0;
+ overflow:hidden;
+ overflow-wrap:anywhere;
+ border-radius:16px;
+ box-shadow:0 0 0 1px #0f241d10,0 8px 24px #0d211a10,0 22px 72px #0d211a24
+}
+#modal[open]{display:flex;flex-direction:column}
+#modal::backdrop{background:#12251e4a;backdrop-filter:blur(3px)}
+#modal.wide{--dialog-width:680px}
+#modal:not(.wide):has(.computer-info,.access-choice,[data-do^="modeSet:"],#results,.pair+.pair){--dialog-width:600px}
+#modal:is(.memory-modal,.skills-modal,.attach-modal){--dialog-width:744px}
+#modal.generated-modal{--dialog-width:960px}
+#modal.context-modal{--dialog-width:804px;max-height:min(900px,calc(100dvh - 2 * var(--dialog-gap)))}
+#modal.agents-modal{--dialog-width:1060px}
+#modal>header {
+ height:auto;
+ padding:12px calc(var(--dialog-pad) - 6px) 12px var(--dialog-pad);
+ gap:14px;
+ flex:none;
+ position:relative;
+ border-bottom:1px solid var(--line)
+}
+#modal>header h2 {
+ font-size:17px;
+ line-height:1.35;
+ letter-spacing:-.025em;
+ min-width:0;
+ white-space:normal;
+ display:-webkit-box;
+ -webkit-box-orient:vertical;
+ -webkit-line-clamp:2;
+ overflow:hidden
+}
+#modal>header .ib{width:34px;height:34px;border-radius:9px}
+#modal>#toast{bottom:86px;line-height:1.5}
+#modal>.content {
+ min-height:0;
+ min-width:0;
+ overflow:auto;
+ overscroll-behavior:contain;
+ scrollbar-width:thin;
+ scrollbar-color:#c6ccc9 transparent;
+ scroll-padding-block:10px
+}
+#modal:not(.agents-modal,.skill-modal-detail,.context-modal)>.content{padding:20px var(--dialog-pad)}
+#modal:is(.agents-modal,.skill-modal-detail,.context-modal)>.content{overflow:hidden}
+#modal>.content:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+#modal .content>:first-child,#account-body>:first-child{margin-top:0}
+#modal .content>:last-child{margin-bottom:0}
+#modal .content>.pair:first-child,#account-body>.pair:first-child{padding-top:0}
+#modal .content>.pair:last-child{padding-bottom:0}
+#modal .content:has(>#results){display:flex;flex-direction:column;gap:12px}
+#modal .content>#results{min-height:0;overflow:auto;scrollbar-width:thin;margin:0 -4px;padding:4px}
+#modal .content>#none{padding:6px 0}
+#modal .content>input{flex:none}
+#modal .option{padding:12px;gap:12px;border-radius:10px;font-size:14px;min-height:44px}
+#modal .option small{line-height:1.55;font-size:13px;color:#58645e}
+#modal .option:hover{background:#f3f6f4}
+#modal .option[aria-pressed=true]:hover{border-color:var(--accent)}
+#modal .option>.icon:last-child{flex:none}
+#modal .option[data-do^="modeSet:"]{border:1px solid transparent;align-items:flex-start}
+#modal .option[data-do^="modeSet:"]>.icon{margin-top:3px}
+#modal .option[data-do^="modeSet:"]:has(use[href="#i-check"]){background:#f4faf6;border-color:#b2d8c6}
+#modal .option[data-do^="modeSet:"]:has(use[href="#i-check"])>.icon{color:var(--accent)}
+#modal .auto-explain .auto-pick>span{width:auto}
+#modal .auto-explain .auto-pick small{margin-left:auto}
+#modal .computer-info{gap:20px;padding:0}
+#modal .computer-info>div{font-size:13.5px;line-height:1.6;color:#535f5a}
+#modal .computer-info+.note{margin-top:16px}
+#modal .pair{line-height:1.5}
+#modal .pair strong{font-weight:600}
+#modal .note,#modal .pair p{font-size:13.5px;line-height:1.6}
+#modal .check{line-height:1.5;font-size:13px}
+#modal .check input{margin:0;flex:none}
+#modal select:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+#modal :is(button,input,select,textarea,summary){scroll-margin-block:5px}
+#modal :is(input,textarea,select){min-width:0;max-width:100%}
+#modal :is(.primary,.plain){min-height:38px;max-width:100%;text-align:center;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+#modal button.primary:disabled{background:var(--accent);color:white}
+#modal .end{gap:10px;justify-content:flex-end}
+#modal>.end,#modal .ctx-footer,#modal .skill-actions {
+ margin:0;
+ padding:14px var(--dialog-pad);
+ border-top:1px solid var(--line);
+ background:white;
+ flex:none;
+ gap:10px;
+ flex-wrap:wrap
+}
+#modal>.end :is([data-do^="removeNote:"],[data-do^="followup-remove:"]){background:#ad3d2c}
+#modal>.end :is([data-do^="removeNote:"],[data-do^="followup-remove:"]):hover{background:#892918}
+#modal .mem-footer,#modal .mem-row,#modal .mem-head,#modal .agent-heading{flex-wrap:wrap}
+#modal .mem-head .seg,#modal .mem-row .seg{flex-wrap:wrap;row-gap:2px}
+#modal .mem-head .seg button{padding-inline:12px}
+#modal .mem-tools{margin-left:auto}
+#modal .mem-list{scroll-padding-block:6px}
+#modal .mem-list button:focus-visible,#modal .inbox-feed button:focus-visible{outline-offset:-2px}
+#modal .mem-row .seg button{min-width:0}
+#modal .mem-footer small{flex:1}
+#modal .ctx-footer{justify-content:flex-end}
+#modal .ctx-footer>label{margin-right:auto;flex:1 1 220px}
+#modal #ctx-scroll,#modal .team-list{border-bottom:0}
+#modal #ctx-panel :is(.ctx-line,.ctx-tools,.ctx-head,.ctx-agents,.ctx-links){flex-wrap:wrap}
+#modal .ctx-head{row-gap:10px}
+#modal .ctx-agents button{min-width:0;flex:1 1 152px}
+#modal .ctx-agents{flex:0 1 368px}
+#modal .ctx-agents>button:only-child{flex:0 1 186px}
+#modal .ctx-line small{white-space:normal}
+#modal .ctx-budget{margin-left:auto}
+#modal .ctx-top,#modal #ctx-scroll,#modal .team-list,#modal .team-overview,#modal .skill-scroll{padding-inline:var(--dialog-pad)}
+#modal .ctx-warning,#modal .skill-notice{line-height:1.5;overflow:auto;max-height:24vh}
+#modal .agent-path{margin-inline:0}
+#modal .agent-tabs{flex-wrap:wrap;row-gap:0}
+#modal .agent-tabs button{min-width:0}
+#modal .agent-file summary{flex-wrap:wrap}
+#modal .agent-file summary>span:first-of-type{flex:1 1 116px}
+#modal .agent-foot{line-height:1.4}
+/* Link navigation resets the dialog's own scroll position. */
+#modal.link-modal[open]{display:block;overflow:auto;scroll-padding-top:76px}
+#modal.link-modal>header{position:sticky;top:0;z-index:2}
+#modal.link-modal>.content{overflow:visible}
+
+@media(max-height:700px),(max-width:680px){
+ #modal{--dialog-pad:16px;border-radius:14px}
+ #modal>header{padding-block:8px;gap:8px}
+ #modal>header h2{font-size:16px}
+ #modal:not(.agents-modal,.skill-modal-detail,.context-modal)>.content{padding-block:16px}
+ #modal>.end,#modal .ctx-footer,#modal .skill-actions{padding-block:10px;gap:8px}
+ #modal .option{padding:10px;gap:10px}
+ #modal .option small{font-size:12.5px}
+ #modal .mem-head .seg button{padding-inline:8px}
+ #modal .mem-head{gap:6px}
+ #modal .mem-list{min-height:100px}
+}
+@media(max-width:620px){
+ #modal .mem-head .seg{flex:1 1 340px}
+ #modal .mem-head .seg button,#modal .mem-row .seg button{flex:auto}
+ #modal .mem-search{margin-top:10px}
+ #modal .mem-row{gap:6px}
+ #modal .mem-tools{gap:4px}
+ #modal .mem-head .seg button,#modal .mem-row .seg button{padding:7px 8px;font-size:12px}
+ #modal .skill-spec{grid-template-columns:1fr;gap:5px}
+ #modal .skill-spec strong:not(:first-child){margin-top:9px}
+ #modal .skill-actions .skill-mute{flex:1 1 100%;justify-content:center;padding:5px}
+ #modal .skill-actions .primary{flex:auto}
+ #modal .ctx-head{align-items:flex-start}
+ #modal .ctx-agents{flex:1 1 100%;align-items:stretch}
+ #modal .ctx-agents button{padding:8px;gap:6px;flex:1 1 118px;font-size:12px}
+ #modal .ctx-agents .mark{width:16px;height:16px}
+ #modal .ctx-meta{white-space:normal}
+ #modal .ctx-budget{margin:0;text-align:left;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+ #modal .ctx-budget strong{font-size:15px}
+ #modal .ctx-budget small{margin:0}
+ #modal .ctx-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #modal .ctx-tools button{margin:0;padding:7px 4px;line-height:1.4;min-height:34px;background:var(--light)}
+ #modal .ctx-tools button:first-child{color:var(--deep);background:var(--mint)}
+ #modal .ctx-footer>label,#modal #team-editor .ctx-footer>small{flex:1 1 100%}
+ #modal .ctx-item{flex-wrap:wrap}
+ #modal .ctx-item label{flex:1 1 168px}
+ #modal .ctx-code{margin-left:auto}
+ #modal .team-role label,#modal .team-settings label{min-width:0;max-width:100%;flex-wrap:wrap}
+ #modal #team-editor select{max-width:min(100%,180px)}
+ #modal .team-result-head,#modal .team-data,#modal #team-results summary{flex-wrap:wrap;gap:7px}
+ #modal .team-step-title{gap:8px}
+ #modal .agent-tabs button{white-space:normal;flex:auto;justify-content:center;font-size:12px}
+ #modal .agent-tabs{gap:6px;padding:0 10px}
+ #modal .agent-tabs button span{padding:2px 4px}
+ #modal .agent-foot{padding-block:10px;flex-wrap:wrap;gap:5px}
+ #modal .agent-foot button{margin-left:auto}
+ #modal .auto-explain .auto-pick small{margin-left:0}
+ #modal .agent-open .cut{white-space:normal;overflow-wrap:anywhere}
+ #modal .agent-open{line-height:1.45}
+}
+@media(max-width:390px){
+ #modal .mem-head .seg button{flex:1 1 28%}
+}
+@media(max-width:400px){
+ #modal{--dialog-pad:13px}
+ #modal .option{padding:10px 8px;gap:8px}
+ #modal .option.access-choice{display:grid;grid-template-columns:20px minmax(0,1fr) 18px;align-items:start}
+ #modal .computer-info{gap:16px}
+ #modal .computer-info>div{gap:9px;font-size:13px}
+ #modal .inbox-toolbar .seg button{padding:6px 3px;font-size:11.5px;gap:2px}
+ #modal .ctx-tools button{font-size:11.5px}
+ #modal :is(.ctx-footer,.skill-actions,.end) :is(.plain,.primary){padding-inline:10px;font-size:12.5px}
+ #modal .portable-meta{grid-template-columns:1fr;gap:5px}
+ #modal .skill-hero h3{font-size:17px}
+}
+/* Compact views use one scrolling column, with no collapsed detail pane. */
+@media(max-width:620px),(max-height:450px){
+ #modal.agents-modal>.content{overflow:auto}
+ #agents-panel{display:block;height:auto;--gutter:16px}
+ .agent-rail{border:0;border-bottom:1px solid var(--line)}
+ #agent-list{flex:none;max-height:26vh;min-height:76px}
+ #agent-list h3{margin-top:9px}
+ #agent-detail{min-height:120px}
+ #agent-scroll{overflow:visible;flex:none;min-height:100px}
+ .agent-missing{min-height:110px;padding:16px}
+ #modal .agent-foot{min-height:44px}
+}
+@media(max-width:620px),(max-height:550px){
+ #modal.context-modal>.content{overflow:auto}
+ #modal #ctx-panel,#modal #team-editor{display:block}
+ #modal #ctx-scroll,#modal .team-list{overflow:visible}
+ #modal .ctx-footer{position:sticky;bottom:0;z-index:1}
+ #modal.context-modal>.content{scroll-padding-bottom:118px}
+ #modal.memory-modal:has(#memory-panel) :is(.content,#memory-panel,#memory-results){display:block}
+ #modal .mem-list{max-height:none;overflow:visible}
+ #modal .mem-footer{margin-top:12px}
+ #modal .mem-empty{padding-block:18px}
+}

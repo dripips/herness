@@ -1,0 +1,43 @@
+# Dependencies and generated files
+node_modules/
+.tools/
+dist/
+src-tauri/target/
+src-tauri/gen/
+releases/
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+
+# Local applications, Relay data and signing credentials
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.db
+*.db-*
+*.pem
+*.p12
+*.pfx
+*.key
+*.mobileprovision
+*.jks
+*.keystore
+*.xcuserstate
+xcuserdata/
+relay/token
+relay/account.json
+relay/credentials.json
+
+# Private mockups and early local validation runs
+/Herness.png
+/previews/
+/validation/*
+!/validation/0.6.1/
+/validation/0.6.1/*
+!/validation/0.6.1/iphone-relay.json
+!/validation/0.7.1/
+!/validation/0.7.2/
+!/validation/0.7.3/
+!/validation/0.7.4/

@@ -1,0 +1,329 @@
+{
+  "setup": "Local production desktop JS in Chromium on macOS, Rust transport, SQLite Relay, Flutter Companion with mocked secure storage. Synthetic Codex delta events, mock Git and session persistence. HTTP and WebSocket on loopback. Proxy adds 60 ms each way to phone HTTP and WebSocket data only. Clock starts on desktop delta event, stops after exact cumulative partial in Flutter client. Wall-clock interval 1700 ms between six events. Excludes subscription, pairing, rendering and model inference.",
+  "first": {
+    "baseline": {
+      "phase": "baseline",
+      "lagMsEachWay": 60,
+      "events": [
+        {
+          "event": 1,
+          "elapsedMs": 636,
+          "matched": true,
+          "via": "chat"
+        },
+        {
+          "event": 2,
+          "elapsedMs": 984,
+          "matched": true,
+          "via": "chat"
+        },
+        {
+          "event": 3,
+          "elapsedMs": 1231,
+          "matched": true,
+          "via": "chat"
+        },
+        {
+          "event": 4,
+          "elapsedMs": 543,
+          "matched": true,
+          "via": "chat"
+        },
+        {
+          "event": 5,
+          "elapsedMs": 862,
+          "matched": true,
+          "via": "chat"
+        },
+        {
+          "event": 6,
+          "elapsedMs": 1183,
+          "matched": true,
+          "via": "chat"
+        }
+      ],
+      "phoneHttp": {
+        "send": 6,
+        "poll": 12
+      },
+      "desktopHttp": {
+        "send": 12,
+        "poll": 6,
+        "notifications": 6,
+        "outbound": [
+          "hello",
+          "deskResult",
+          "hello",
+          "deskResult",
+          "hello",
+          "deskResult",
+          "hello",
+          "deskResult",
+          "hello",
+          "deskResult",
+          "hello",
+          "deskResult"
+        ]
+      },
+      "medianMs": 923,
+      "meanMs": 907,
+      "minMs": 543,
+      "maxMs": 1231,
+      "streams": 1
+    },
+    "revised": {
+      "phase": "new",
+      "lagMsEachWay": 60,
+      "events": [
+        {
+          "event": 1,
+          "elapsedMs": 157,
+          "matched": true,
+          "via": "push"
+        },
+        {
+          "event": 2,
+          "elapsedMs": 183,
+          "matched": true,
+          "via": "push"
+        },
+        {
+          "event": 3,
+          "elapsedMs": 158,
+          "matched": true,
+          "via": "push"
+        },
+        {
+          "event": 4,
+          "elapsedMs": 187,
+          "matched": true,
+          "via": "push"
+        },
+        {
+          "event": 5,
+          "elapsedMs": 77,
+          "matched": true,
+          "via": "push"
+        },
+        {
+          "event": 6,
+          "elapsedMs": 153,
+          "matched": true,
+          "via": "push"
+        }
+      ],
+      "phoneHttp": {
+        "send": 0,
+        "poll": 0
+      },
+      "relayHttp": {
+        "send": 6,
+        "poll": 0
+      },
+      "desktopHttp": {
+        "send": 6,
+        "poll": 0
+      },
+      "desktopIpc": {
+        "send": 6,
+        "poll": 0,
+        "notifications": 0,
+        "outbound": [
+          "hello",
+          "hello",
+          "hello",
+          "hello",
+          "hello",
+          "hello"
+        ]
+      },
+      "medianMs": 157.5,
+      "meanMs": 153,
+      "minMs": 77,
+      "maxMs": 187,
+      "streams": 1
+    }
+  },
+  "repeat": {
+    "baseline": {
+      "phase": "baseline",
+      "lagMsEachWay": 60,
+      "events": [
+        {
+          "event": 1,
+          "elapsedMs": 784,
+          "matched": true,
+          "via": "chat"
+        },
+        {
+          "event": 2,
+          "elapsedMs": 795,
+          "matched": true,
+          "via": "chat"
+        },
+        {
+          "event": 3,
+          "elapsedMs": 1066,
+          "matched": true,
+          "via": "chat"
+        },
+        {
+          "event": 4,
+          "elapsedMs": 1370,
+          "matched": true,
+          "via": "chat"
+        },
+        {
+          "event": 5,
+          "elapsedMs": 697,
+          "matched": true,
+          "via": "chat"
+        },
+        {
+          "event": 6,
+          "elapsedMs": 980,
+          "matched": true,
+          "via": "chat"
+        }
+      ],
+      "phoneHttp": {
+        "send": 6,
+        "poll": 12
+      },
+      "relayHttp": {
+        "send": 18,
+        "poll": 18
+      },
+      "desktopHttp": {
+        "send": 12,
+        "poll": 6
+      },
+      "desktopIpc": {
+        "send": 12,
+        "poll": 6,
+        "notifications": 6,
+        "outbound": [
+          "hello",
+          "deskResult",
+          "hello",
+          "deskResult",
+          "hello",
+          "deskResult",
+          "hello",
+          "deskResult",
+          "hello",
+          "deskResult",
+          "hello",
+          "deskResult"
+        ]
+      },
+      "medianMs": 887.5,
+      "meanMs": 949,
+      "minMs": 697,
+      "maxMs": 1370,
+      "streams": 1
+    },
+    "revised": {
+      "phase": "new",
+      "lagMsEachWay": 60,
+      "events": [
+        {
+          "event": 1,
+          "elapsedMs": 157,
+          "matched": true,
+          "via": "push"
+        },
+        {
+          "event": 2,
+          "elapsedMs": 154,
+          "matched": true,
+          "via": "push"
+        },
+        {
+          "event": 3,
+          "elapsedMs": 156,
+          "matched": true,
+          "via": "push"
+        },
+        {
+          "event": 4,
+          "elapsedMs": 96,
+          "matched": true,
+          "via": "push"
+        },
+        {
+          "event": 5,
+          "elapsedMs": 184,
+          "matched": true,
+          "via": "push"
+        },
+        {
+          "event": 6,
+          "elapsedMs": 156,
+          "matched": true,
+          "via": "push"
+        }
+      ],
+      "phoneHttp": {
+        "send": 0,
+        "poll": 0
+      },
+      "relayHttp": {
+        "send": 6,
+        "poll": 0
+      },
+      "desktopHttp": {
+        "send": 6,
+        "poll": 0
+      },
+      "desktopIpc": {
+        "send": 6,
+        "poll": 0,
+        "notifications": 0,
+        "outbound": [
+          "hello",
+          "hello",
+          "hello",
+          "hello",
+          "hello",
+          "hello"
+        ]
+      },
+      "medianMs": 156,
+      "meanMs": 151,
+      "minMs": 96,
+      "maxMs": 184,
+      "streams": 1
+    }
+  },
+  "combined": {
+    "baseline": {
+      "confirmed": 12,
+      "minMs": 543,
+      "maxMs": 1370,
+      "medianMs": 921,
+      "phoneHttp": {
+        "send": 12,
+        "poll": 24
+      },
+      "desktopHttp": {
+        "send": 24,
+        "poll": 12
+      }
+    },
+    "revised": {
+      "confirmed": 12,
+      "minMs": 77,
+      "maxMs": 187,
+      "medianMs": 156.5,
+      "phoneHttp": {
+        "send": 0,
+        "poll": 0
+      },
+      "desktopHttp": {
+        "send": 12,
+        "poll": 0
+      }
+    }
+  }
+}

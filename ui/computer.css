@@ -1,0 +1,16 @@
+.compose .row .computer-toggle{width:29px;height:29px;color:var(--soft);flex:none}
+.compose .row .computer-toggle:hover,.compose .row .computer-toggle[aria-pressed=true]{color:var(--accent);background:var(--mint)}
+.computer-note,.computer-stop{border-radius:9px;font-weight:550;white-space:nowrap;gap:7px}
+.computer-note{padding:8px 11px;margin:0 0 7px;background:var(--mint);color:var(--deep);font-size:12px;width:100%}
+.computer-note b{font-weight:550;margin-left:auto}
+.computer-info{display:grid;gap:19px;padding:8px 0 4px}
+.computer-info>div{display:flex;align-items:flex-start;gap:12px;font-size:13px;color:var(--soft);line-height:1.55}
+.computer-info b{display:block;color:var(--ink);font-weight:600;margin-bottom:3px;font-size:14px}
+.computer-info .icon{color:var(--accent);margin-top:2px;flex-shrink:0}
+.tools .computer-stop{font-size:12px;color:#a52e16;background:#fff0eb;padding:7px 10px}
+.tools .computer-stop:hover{background:#ffdfd4}
+.tools .computer-stop .icon{fill:currentColor}
+.tools:has(.computer-stop) .machine{display:none}
+.ctx-computer{color:var(--deep);font-size:12px;line-height:1.45;display:flex;gap:6px;align-items:center;margin-top:8px}
+@container(max-width:540px){.compose .row .access span{display:none}}
+@container(max-width:412px){.compose .row .target{flex:1;min-width:0}.compose .row{gap:1px}}

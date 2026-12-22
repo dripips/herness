@@ -1,0 +1,11 @@
+{
+  "name": "herness-relay",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": { "test": "node --test" },
+  "dependencies": {
+    "ws": "8.23.4"
+  }
+}

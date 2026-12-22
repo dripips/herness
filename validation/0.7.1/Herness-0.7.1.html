@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Herness 0.7.1 · Доставка обновлений</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px clamp(18px,5vw,68px) 48px;max-width:1070px;color:#192923;background:#f8faf9;font:16px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{font-weight:650;border-bottom:1px solid #dfe6e2;padding-bottom:18px}header b{font-size:20px;letter-spacing:-.6px}header b:before{content:"";display:inline-block;width:11px;height:11px;margin-right:8px;background:#007a57;border-radius:100%}small,p,footer{color:#53665f}h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.042em;line-height:1.13;margin:0 0 16px}main{display:grid;grid-template-columns:1fr 264px;gap:clamp(24px,6vw,78px);margin:38px 0;align-items:start}article{min-width:0}figure{margin:25px 0 18px;background:white;border:1px solid #dde7e2;border-radius:18px;padding:20px}.bar{height:14px;background:#f0f3f1;border-radius:5px;margin:6px 0 16px}.bar div{height:100%;border-radius:inherit;background:#788983}.bar.green div{background:#00805b}.green,.line strong,a{color:#00734e}.line{font-size:15px}.line b,.line strong{font-size:20px}a{text-underline-offset:3px}aside img{display:block;width:100%;border-radius:23px;border:1px solid #d7e3dd;box-shadow:0 14px 32px #24433411}aside{max-width:280px;margin:auto;text-align:center}aside small{display:block;margin:10px auto}h2{font-size:18px;margin:0 0 16px;letter-spacing:-.025em}summary{cursor:pointer;color:#006d4f;font-weight:600}details{margin:16px 0}table{width:100%;text-align:right;font-size:14px;border-collapse:collapse}th,td{border-bottom:1px solid #ebefed;padding:6px}th:first-child,td:first-child{text-align:left}td:last-child{font-weight:650;color:#00734e}footer{font-size:14px;border-top:1px solid #dfe6e2;padding-top:18px}@media(max-width:740px){main{grid-template-columns:1fr;margin:25px 0}figure{padding:16px}header small{font-size:12px}}
+</style>
+<header><b>Herness 0.7.1</b><small>Проверка связи · 22 декабря 2026</small></header>
+<main><article>
+<h1>Обновления чата приходят быстрее</h1>
+<p>За две серии телефон получил все 12 фрагментов ответа через WebSocket. Для их доставки телефону больше не пришлось запрашивать историю чата.</p>
+<figure><h2>Медиана задержки</h2>
+<div class="line"><span>Версия 0.7.0</span><b>921 мс</b></div>
+<div class="bar"><div style="width:92.1%"></div></div>
+<div class="line"><span>Версия 0.7.1</span><strong>156,5 мс</strong></div>
+<div class="bar green"><div style="width:15.65%"></div></div>
+<small>На 83% меньше времени от события на компьютере до получения текста во Flutter.</small></figure>
+<table><thead><tr><th>HTTP-запросы</th><th>0.7.0</th><th>0.7.1</th></tr></thead><tbody><tr><td>Телефон</td><td>36</td><td>0</td></tr><tr><td>Компьютер</td><td>36</td><td>12</td></tr></tbody></table>
+<details><summary>Посмотреть все 12 замеров</summary>
+<table><thead><tr><th>Фрагмент</th><th>0.7.0, мс</th><th>0.7.1, мс</th></tr></thead><tbody><tr><td>01</td><td>636</td><td>157</td></tr><tr><td>02</td><td>984</td><td>183</td></tr><tr><td>03</td><td>1231</td><td>158</td></tr><tr><td>04</td><td>543</td><td>187</td></tr><tr><td>05</td><td>862</td><td>77</td></tr><tr><td>06</td><td>1183</td><td>153</td></tr><tr><td>07</td><td>784</td><td>157</td></tr><tr><td>08</td><td>795</td><td>154</td></tr><tr><td>09</td><td>1066</td><td>156</td></tr><tr><td>10</td><td>1370</td><td>96</td></tr><tr><td>11</td><td>697</td><td>184</td></tr><tr><td>12</td><td>980</td><td>156</td></tr></tbody></table></details>
+<small>Локальный стенд с добавленной задержкой 60 мс в каждую сторону телефона. Чат уже открыт. Замер исключает генерацию ответа и отрисовку на iPhone. Медиана отдельной проверки итогового кода составила 158 мс.</small>
+</article><aside><a href="mobile/chat.png"><img alt="Открытый чат с индикатором WebSocket под номером задачи" src="mobile/chat.png" width="390" height="844" style="height:auto"></a><small>Тестовый экран Flutter</small><a href="mobile/tasks.png">Открыть список чатов</a></aside></main>
+<footer><span>Mac и iPhone · связь подтверждена</span><a href="latency.json">Две серии замеров</a><a href="latency-release.json">Контрольный прогон</a></footer>
+</html>

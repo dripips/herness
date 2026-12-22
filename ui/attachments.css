@@ -1,0 +1,22 @@
+#attachments:empty{display:none}
+.attach-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(158px,100%),1fr));gap:7px;max-height:111px;overflow:auto;scrollbar-width:thin;padding:2px;margin:-2px -2px 10px}
+.attach-chip,.attach-loading{display:flex;align-items:center;min-width:0;height:50px;border-radius:11px;background:var(--light);border:1px solid var(--line);padding-right:4px}
+.attach-open{flex:1;min-width:0;gap:8px;padding:6px;border-radius:10px;height:100%}
+.attach-open:hover{background:#e7f1eb}
+.attach-thumb{display:grid;place-items:center;flex:none;width:36px;height:36px;background:white;color:var(--accent);border-radius:7px;overflow:hidden;box-shadow:0 0 0 1px #102e1d0a}
+.attach-thumb img{width:36px;height:36px;object-fit:cover}
+.attach-meta{min-width:0;line-height:1.45}
+.attach-meta b{display:flex;font-size:12px;font-weight:560}
+.attach-meta small,.attach-view small{display:block;font-size:11.5px;color:var(--soft)}
+.attach-chip button.ib{width:25px;height:25px}
+.attach-chip button.ib .icon{width:15px;height:15px}
+.attach-chip button.ib:hover{color:#993518;background:#faeae4}
+.attach-loading{font-size:12px;gap:8px;padding:0 12px;color:var(--soft);border-style:dashed}
+@media(prefers-reduced-motion:no-preference){.attach-loading .icon{animation:attach-spin 1.2s linear infinite}}
+@keyframes attach-spin{to{transform:rotate(360deg)}}
+.attach-drag .compose{position:relative}
+.attach-drag .compose::after{content:"Отпусти файлы, чтобы прикрепить к запросу";position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:8px;border-radius:inherit;border:2px dashed var(--green);background:#effaf5f5;color:var(--deep);font-weight:550;pointer-events:none}
+dialog.attach-modal.wide{width:min(720px,94vw)}
+.attach-modal header h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attach-view img{display:block;max-width:100%;max-height:62vh;object-fit:contain;margin:14px auto 0;border-radius:8px}
+.attach-view pre{max-height:58vh;overflow:auto;margin:12px 0 0;padding:14px;background:var(--light);border-radius:10px;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;user-select:text}

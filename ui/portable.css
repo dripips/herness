@@ -1,0 +1,17 @@
+#portable-body .scope span,#portable-body .warn,#portable-body .pair strong{overflow-wrap:anywhere;min-width:0}
+#portable-body .option{margin-block:4px}
+#portable-body .portable-error{color:#a0391b;font-size:13px;margin-top:12px}
+#portable-body[aria-busy=true] button{pointer-events:none;opacity:.5}
+.portable-meta{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;font-size:13px;overflow-wrap:anywhere;margin:16px 0}
+.portable-field{display:block;font-weight:550;font-size:13px;margin:14px 0}
+.portable-field input,.portable-field textarea{display:block;width:100%;margin-top:7px;line-height:1.55;border:1px solid #d5dad6;padding:10px 12px;border-radius:9px;font-weight:425;resize:vertical}
+.portable-list{border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px;margin:10px 0}
+.portable-list[open]>summary svg{transform:rotate(180deg)}
+.portable-list .pair{margin:0 12px}
+.portable-list+.note{margin-top:16px}
+.portable-item{display:flex;align-items:flex-start;gap:8px;padding:12px;cursor:pointer;border-top:1px solid var(--line)}
+.portable-item:hover{background:#f6faf8}
+.portable-item input{margin-top:2px;accent-color:var(--accent)}
+.portable-item span{min-width:0;overflow-wrap:anywhere}
+.portable-item small,.portable-copy{display:block;white-space:pre-wrap;overflow-wrap:anywhere;max-height:168px;overflow:auto;line-height:1.55}
+.portable-item small{margin-top:5px}

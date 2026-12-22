@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Herness 0.7.2 · Рабочее окно</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(1440px,96%);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f6f7f7;color:#17221e}
+header,nav,footer{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+header{margin:16px 0 10px;justify-content:space-between}
+h1{font-size:21px;letter-spacing:-.7px;margin:0}small,footer{color:#576963;font-size:13px;font-weight:400}nav{gap:4px}
+a{display:block;color:inherit;text-decoration:none;padding:6px 11px;border-radius:8px;font-size:14px}
+a:hover{background:#e6eeeb}a[aria-current]{background:#08775a;color:white}
+main{display:grid;place-items:start center;margin:14px 0 12px}
+img{max-width:100%;max-height:max(350px,calc(100vh - 163px));border-radius:11px;box-shadow:0 1px 5px #0031261a;outline:1px solid #19393216}
+footer{justify-content:center;text-align:center;padding-bottom:15px}
+</style>
+<header><h1>Herness <small>0.7.2</small></h1><small>Снимки настольного приложения · Тестовый проект «Магазин»</small></header>
+<nav aria-label="Снимки"></nav><main><a id="zoom" style="padding:0" href="workspace.png"><img alt="Редактор" src="workspace.png"></a></main>
+<footer>← → Переключение экранов · Клик по снимку открывает оригинал</footer>
+<script>
+const entries={'workspace':'Редактор','find':'Поиск и замена','quick-open':'Открыть файл','terminal':'Терминал','server-manager':'Серверы','server-profile':'Новый профиль','server-file':'Файл на сервере','narrow':'760 px','compact':'390 px'}
+const keys=Object.keys(entries),links=keys.map(key=>{
+ const a=document.createElement('a')
+ a.textContent=entries[key]
+ a.href='#'+key
+ document.querySelector('nav').append(a)
+ return a
+})
+function index(){return Math.max(0,keys.indexOf(location.hash.slice(1)))}
+function show(){
+ const current=index(),key=keys[current]
+ links.forEach((a,i)=>i===current?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
+ const image=document.querySelector('img')
+ image.alt=entries[key]
+ document.getElementById('zoom').href=image.src=key+'.png'
+}
+window.onhashchange=show
+window.onkeydown=e=>{
+ if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.metaKey||e.ctrlKey||e.altKey)return
+ e.preventDefault()
+ location.hash=keys[(index()+keys.length+(e.key==='ArrowRight'?1:-1))%keys.length]
+}
+show()
+</script></html>

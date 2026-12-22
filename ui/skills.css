@@ -1,0 +1,50 @@
+.skill-hint,.skill-success{display:flex;align-items:center;gap:8px;line-height:1.55;border-radius:10px;color:#245841;background:#eff8f3;padding:10px 13px;font-size:12.5px;width:100%;margin:12px 0 0}
+#skill-suggestion .skill-hint{margin:0 0 9px}
+.skill-hint{border:1px solid #d5eadd}
+.skill-hint:hover{background:#e5f4ed;border-color:#bddfce}
+.skill-hint>.icon,.skill-success>.icon,.skill-reason>.icon{color:var(--accent);flex:none}
+.skill-hint>span:last-child{display:flex;align-items:center;gap:3px;margin-left:auto;font-weight:570;color:var(--accent);font-size:12px;flex:none}
+dialog.skills-modal.wide{width:min(664px,94vw);max-height:90vh}
+.skills-modal header{height:55px}
+.skills-modal .content{padding:18px 22px 22px}
+.skills-modal .content>.option{font-size:13px;font-weight:510}
+.skill-tabs{margin-bottom:13px}
+.skill-tabs button{flex:1}
+.skill-tabs span{color:var(--soft);font-size:11.5px}
+.skill-intro{font-size:13px;color:#565f5a;line-height:1.55;margin-bottom:14px;overflow-wrap:anywhere}
+#skill-catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.skill-card{padding:14px 13px;border:1px solid var(--line);align-items:flex-start;height:100%;background:#fff;border-radius:12px;gap:10px}
+.skill-card:hover{border-color:#94bfae;background:#f6faf8}
+.skill-card.picked{background:#f2faf6;border-color:#b3dac9}
+.skill-icon{width:34px;height:34px;border-radius:9px;display:grid;flex:none;place-items:center;background:var(--light);color:#51605a}
+.picked .skill-icon,.skill-hero .skill-icon{color:var(--accent);background:#dff1e8}
+.skill-copy{min-width:0;flex:1;overflow-wrap:anywhere}
+.skill-copy strong{display:flex;align-items:center;gap:5px;font-size:13.5px;line-height:1.5;flex-wrap:wrap}
+.skill-card>.icon{margin-top:3px;flex:none;color:var(--muted)}
+.skill-copy small{display:block;color:#59625d;margin-top:4px;font-size:12.5px;line-height:1.5}
+.skill-tag{background:var(--mint);color:#176247;padding:2px 6px;border-radius:5px;font-size:10px;letter-spacing:0;font-weight:560}
+.skill-tag.conflict{color:#8e411e;background:#fff2e6}
+.skill-modal-detail[open],.skill-modal-detail .content,#skill-detail{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.skill-modal-detail .content{padding:0}
+.skill-scroll{overflow:auto;overscroll-behavior:contain;min-height:0;padding:20px 24px;scrollbar-width:thin}
+.skill-hero,.skill-reason,.skill-spec strong,.skill-actions{display:flex;align-items:center;gap:9px}
+.skill-hero{gap:13px;margin:0 0 17px}
+.skill-hero h3{margin:0 0 4px;font-size:19px;letter-spacing:-.03em;font-weight:630}
+.skill-hero>div>span{font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--soft)}
+.skill-hero .skill-icon{width:46px;height:46px;border-radius:13px}
+.skill-reason{font-size:13px;color:#295441;background:#eff8f3;border-radius:12px;padding:13px 15px;align-items:flex-start}
+.skill-reason>.icon{margin-top:1px}
+.skill-reason p{margin:4px 0 0;line-height:1.55}
+.skill-spec{display:grid;grid-template-columns:148px minmax(0,1fr);row-gap:15px;margin:19px 0;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.skill-spec strong{align-self:start;font-weight:560}
+.skill-spec .icon{color:var(--soft)}
+.skill-spec small,.skill-source small{font-size:12px;display:block;color:#606863;margin-top:3px;overflow-wrap:anywhere}
+.skill-toggle{font-size:13px;font-weight:550;color:var(--accent);width:100%;padding:11px 12px;border:1px solid var(--line)}
+.skill-toggle .icon:last-child{margin-left:auto}
+.skill-toggle[aria-expanded=true] .icon:last-child{transform:rotate(180deg)}
+#skill-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;line-height:1.6}
+.skill-actions{justify-content:end;flex:none;padding:15px 24px;border-top:1px solid var(--line)}
+.skill-mute{font-size:12.5px;color:#535d58;padding:8px;margin-right:auto}
+.skill-notice{flex:none;padding:12px 24px;font-size:12.5px;line-height:1.45;color:#66421e;background:#fdf4e9;overflow-wrap:anywhere}
+@media(max-height:700px){.skill-scroll{padding:14px 20px}.skill-spec{row-gap:10px;margin:14px 0}.skill-hero{margin-bottom:10px}.skill-actions{padding:10px 20px}}
+@media(max-width:620px){#skill-catalog{grid-template-columns:1fr}.skill-actions{flex-wrap:wrap}}

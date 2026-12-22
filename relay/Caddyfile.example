@@ -1,0 +1,14 @@
+relay.example.com {
+    @relay path /v1/send /v1/poll /v1/events /v1/challenge /v1/login
+    handle @relay {
+        request_body {
+            max_size 263168
+        }
+        reverse_proxy 127.0.0.1:8787 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    handle {
+        respond 404
+    }
+}

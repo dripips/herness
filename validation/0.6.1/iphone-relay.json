@@ -1,0 +1,41 @@
+{
+  "version": "0.6.1",
+  "date": "2026-12-22",
+  "transport": "External Herness Relay via HTTPS",
+  "devices": [
+    "iPhone 11, iOS 26.2.1",
+    "Mac, Apple Silicon"
+  ],
+  "setup": "Xcode delivered one-time configuration to the phone. Same app identity. Automatic physical-device QA run via Companion and desktop client with standard network, execution and permission logic. No simulated Relay or model.",
+  "paired": true,
+  "identityVerified": true,
+  "grant": {
+    "project": "Herness-Link-Check-61",
+    "access": "read",
+    "companion": true,
+    "git": false,
+    "otherProjectGrants": 0
+  },
+  "request": {
+    "task": "HERN-001",
+    "mode": "direct",
+    "model": "gpt-6-luna",
+    "effort": "low",
+    "command": "cat CHECK.txt",
+    "exitCode": 0,
+    "runs": 1,
+    "errors": 0,
+    "agentRunMs": 6049,
+    "macRequestToReplyMs": 6267,
+    "macFirstTextMs": 5913
+  },
+  "verification": {
+    "markerAbsentFromPrompt": true,
+    "replyEqualsFile": true,
+    "phoneConfirmed": "answered",
+    "desktopRestart": true,
+    "ordinaryIPhoneBuildRestored": 3,
+    "freshHeartbeatFromOrdinaryBuild": true
+  },
+  "limitations": "No write grant, Git, real user chats, background push, cellular-only network, physical Windows PC or screen control exercised. Timing measured on the Mac; phone round trip not instrumented."
+}

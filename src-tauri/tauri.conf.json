@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Herness",
+  "version": "0.7.4",
+  "identifier": "app.herness.desktop",
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{
+      "label":"main", "title":"Herness", "width":1340, "height":850, "minWidth":760, "minHeight":590,
+      "dragDropEnabled":false, "backgroundThrottling":"disabled"
+    }],
+    "security": {
+      "csp":"default-src 'self' ipc: http://ipc.localhost; connect-src ipc: http://ipc.localhost; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'none'",
+      "capabilities":[{"identifier":"main-ui","windows":["main"],"permissions":["core:event:allow-listen","core:event:allow-unlisten"]}]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app","nsis"],
+    "icon": ["icons/32x32.png","icons/128x128.png","icons/128x128@2x.png","icons/icon.icns","icons/icon.ico"],
+    "windows": {"nsis":{"installMode":"currentUser"}}
+  }
+}

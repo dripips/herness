@@ -1,0 +1,25 @@
+[Unit]
+Description=Herness relay
+After=network.target
+
+[Service]
+Type=simple
+User=herness-relay
+Group=herness-relay
+StateDirectory=herness-relay
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/herness-relay
+Environment=HERNESS_DB=/var/lib/herness-relay/relay.sqlite
+Environment=HERNESS_PORT=8787
+LoadCredential=HERNESS_TOKEN:/etc/herness-relay/token
+ExecStart=/usr/bin/node /opt/herness-relay/server.mjs
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

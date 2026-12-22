@@ -1,0 +1,85 @@
+dialog.link-modal.wide{width:min(624px,94vw)}
+.link-modal .content{padding:16px 24px 22px}
+#link-panel{font-size:13px;overflow-wrap:anywhere;line-height:1.55}
+#link-panel b,#link-panel strong{font-weight:600}
+#link-panel small{display:block}
+#link-panel input[type=checkbox],#link-panel input[type=radio]{accent-color:var(--accent)}
+#link-panel select{font:inherit;font-weight:450;background:white;border-radius:9px;padding:10px 24px 10px 10px;color:inherit;border:1px solid #d5dad6;max-width:100%}
+#link-panel label select{display:block;width:100%;margin-top:7px}
+#link-panel .option{margin:3px 0}
+#link-panel .option span{overflow:hidden}
+.link-tools,.link-desc,.link-pair,.link-peer,.link-foot,.link-git,.link-launch,.link-caution,.link-tools span{display:flex;align-items:center;gap:12px}
+.link-tools,.link-launch,.link-foot{justify-content:space-between;flex-wrap:wrap}
+.link-tools{color:var(--soft);font-size:12px;margin-bottom:12px}
+.link-tools button,.link-nav{font-size:12.5px;gap:5px;padding:6px;color:var(--soft)}
+.link-tools span{gap:6px;color:var(--accent)}
+.link-desc{background:#f4f7f5;border:1px solid #e8eee9;border-radius:13px;padding:14px 16px 14px 14px;margin-bottom:12px}
+.link-desc i{display:flex;align-items:center;justify-content:center;border-radius:10px;width:40px;height:40px;flex-shrink:0;background:white;box-shadow:0 1px 3px #294b3618;color:var(--accent)}
+.link-desc div{min-width:0}
+.link-desc b{font-size:15px}
+.link-label{font-size:12px;font-weight:550;margin:20px 0 7px;color:var(--muted)}
+.link-pair{background:#fff;margin-top:12px;gap:8px;flex-wrap:wrap}
+.link-pair button{padding:9px 10px;border:1px solid var(--line);border-radius:9px;justify-content:center;flex:1;min-width:175px}
+.link-pair button:first-child{color:var(--accent)}
+.link-peer{width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;margin:6px 0;padding:14px}
+.link-peer span{min-width:0}
+.link-peer strong{font-size:14px}
+.link-state{font-size:12px;white-space:nowrap;flex:none;margin-left:auto;border-radius:16px;padding:3px 9px;background:var(--light);color:var(--muted)}
+.link-state.online{background:var(--mint);color:var(--deep)}
+.link-state:before{content:'';display:inline-block;width:6px;height:6px;border-radius:100%;background:currentColor;margin:0 6px 1px 0}
+.link-invite,.link-question{border-radius:12px;border:1px solid var(--line);padding:16px;margin:16px 0}
+.link-invite textarea,.link-question textarea{width:100%;resize:vertical;display:block;padding:10px;border-radius:8px;font-size:13px;border:1px solid #d5dad6;margin-top:9px;line-height:1.55}
+.link-invite textarea{font-family:ui-monospace,monospace;word-break:break-all;background:var(--light)}
+.link-invite .end{margin-top:10px}
+.link-foot{border-top:1px solid var(--line);margin-top:18px;padding-top:12px}
+.link-foot button{color:#ac4537}
+.link-git{gap:6px;font-size:12px;color:var(--soft);margin:8px 0}
+.link-git b{color:var(--ink);margin-left:10px}
+.link-caution,#link-error{background:#fff4e7;padding:12px 14px;font-size:13px;color:#8d460c;border-radius:10px;margin-bottom:10px}
+.link-caution{align-items:flex-start;gap:8px}
+.link-caution input{margin-top:4px}
+.link-launch button{max-width:100%;white-space:normal;overflow-wrap:anywhere;min-height:39px}
+.link-launch button:disabled{opacity:.55}
+#link-readiness,.link-number{margin-top:12px}
+.link-request,.link-answer{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 14px;border-radius:10px;line-height:1.65;max-height:300px;overflow:auto;margin:12px 0}
+.link-request{background:var(--light)}
+.link-answer,.link-out{border:1px solid var(--line);border-radius:12px}
+.link-out{overflow:auto;max-height:270px}
+.link-number{font-variant-numeric:tabular-nums}
+.link-question fieldset{margin:14px 0;padding:0;border:0;min-width:0}
+.link-question legend{font-weight:520;margin-bottom:7px}
+.link-question .q-choice{display:flex;align-items:center;gap:8px;padding:5px 0}
+#link-badge:not([hidden]){margin-left:auto;color:var(--accent)}
+#link-panel [hidden]{display:none}
+.link-modal:has(#link-panel[aria-busy]) #link-panel button{cursor:progress;opacity:.65}
+.link-consent{align-items:flex-start;margin:12px 0;padding:0 6px}
+.link-consent small{margin-top:4px;line-height:1.45}
+.link-consent input{flex:none;margin-top:3px}
+#link-stop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0}
+#link-stop .live-stop{margin-left:auto}
+.link-progress{padding:10px 14px;border:1px solid var(--line);border-radius:12px;margin:12px 0}
+.link-progress summary{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600}
+.link-progress summary svg:first-child{color:var(--accent)}
+.link-progress summary svg:last-child{margin-left:auto}
+.link-progress[open] summary svg:last-child{transform:rotate(180deg)}
+.link-progress>small{margin:6px 0 12px}
+.link-progress ul{list-style:none;padding:0;margin:6px 0 12px;max-height:210px;overflow:auto}
+.link-progress li{display:flex;align-items:flex-start;gap:8px;padding:5px 0}
+.link-progress li svg{margin-top:3px;flex:none;color:var(--accent)}
+.link-progress li span{min-width:0}
+.link-progress li small{margin-left:auto;white-space:nowrap}
+.link-progress li small.error{color:#ac4537}
+.link-progress code{display:block;color:var(--soft);font-size:12px}
+.link-progress p{white-space:pre-wrap;max-height:150px;overflow:auto;margin:6px 0}
+.scope-toolbar,.scope-row,.scope-perms,.scope-perms label{display:flex;align-items:center}
+.scope-toolbar{margin:18px 0 7px;justify-content:space-between}
+.scope-toolbar .link-nav{color:var(--accent);font-weight:550}
+.scope-list{border:1px solid var(--line);border-radius:12px;max-height:min(38vh,364px);overflow:auto}
+.scope-row{padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+.scope-row+.scope-row{border-top:1px solid var(--line)}
+.scope-row small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#link-panel .scope-row select{padding:5px 16px 5px 9px;min-width:122px}
+.scope-perms{gap:4px 18px;flex-wrap:wrap;grid-column:1/-1}
+.scope-perms label{gap:6px;cursor:pointer;font-size:12.5px;min-height:26px}
+.scope-perms label:has(:disabled){color:var(--muted);cursor:default}
+.scope-perms input{width:15px;height:15px;margin:0}

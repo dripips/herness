@@ -1,0 +1,85 @@
+/* The profile rail and editor scroll separately, leaving actions visible. */
+#modal.srv-manage {--dialog-width:922px}
+#modal.srv-manage.srv-first {--dialog-width:594px}
+#modal.wide.srv-manage>.content {padding:0;overflow:hidden;display:flex}
+#servers.srv-manager {
+ display:flex;flex:1;min-width:0;min-height:0;
+ font-size:14px;letter-spacing:normal;line-height:1.45
+}
+.srv-manager .srv-rail {
+ flex:0 0 300px;min-width:0;display:flex;flex-direction:column;
+ gap:12px;padding:16px;border-right:1px solid var(--line);background:var(--light)
+}
+.srv-manager .srv-title {display:flex;align-items:center;gap:8px;min-width:0}
+.srv-manager .srv-title h3 {font-weight:600;letter-spacing:-.012em;font-size:17px}
+.srv-manager .srv-title button {margin-left:auto}
+.srv-manager .srv-title small {font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted)}
+#srv-add {gap:4px;color:var(--accent);font-weight:600;font-size:13px;padding:8px 6px}
+#srv-add:hover {background:var(--mint)}
+.srv-filter {display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-md);color:var(--muted)}
+#servers .srv-filter input {font:inherit;color:var(--ink);border:0;outline:0;background:none;margin:0;padding:0;height:38px;flex:1}
+.srv-filter:focus-within {border-color:var(--accent)}
+#srv-profiles {min-height:0;flex:1 1 0;overflow:auto;scrollbar-width:thin;margin:0 -4px;padding:0 4px;overscroll-behavior:contain}
+.srv-entry {display:flex;align-items:center;gap:4px;padding-right:6px;border-radius:var(--radius-md);margin:2px 0}
+.srv-entry:hover {background:var(--hover)}
+.srv-entry[aria-current=true] {background:var(--mint)}
+.srv-entry .srv-pick {padding:10px;flex:1;min-width:0;gap:10px}
+.srv-entry .srv-pick:hover {background:none}
+.srv-entry .srv-pick .icon {color:var(--muted)}
+.srv-entry[aria-current=true] :is(.icon,b) {color:var(--deep)}
+.srv-entry .srv-pick>span {display:grid;min-width:0;gap:3px}
+.srv-entry .srv-pick small {color:var(--muted);font-size:12px}
+.srv-entry .srv-meta {display:flex;align-items:center;gap:6px}
+.srv-entry .srv-agent {display:flex}
+.srv-entry .srv-agent .icon {color:var(--accent)}
+.srv-entry .srv-connect {background:var(--paper);color:var(--accent);width:32px;height:32px}
+.srv-entry .srv-connect:hover {background:var(--accent);color:var(--paper)}
+.srv-entry .srv-connect .icon {color:inherit}
+#srv-profiles .srv-no-match {margin:24px 0;text-align:center;color:var(--muted)}
+.srv-details {flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+#srv-form {display:flex;flex-direction:column;gap:16px;flex:1 1 auto;padding:20px var(--dialog-pad);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#srv-delete {color:#b03b30}
+#srv-delete:hover {background:#fff0eb}
+.srv-fields {display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.srv-fields .portable-field {grid-column:span 2;margin:0;letter-spacing:normal}
+.srv-fields .srv-host {grid-column:span 3}
+.srv-fields .srv-port {grid-column:span 1}
+.srv-fields .srv-user[hidden]+.srv-dir {grid-column:1/-1}
+#servers .srv-fields select {display:block;width:100%;margin-top:7px;min-height:44px;background:var(--fill);border:1px solid transparent;border-radius:var(--radius-md);font:inherit;font-weight:400;font-size:15px;padding-inline:10px}
+#modal #servers .srv-fields input[aria-invalid=true] {border-color:#b03b30}
+#modal .srv-manager .srv-note {display:flex;gap:8px;align-items:flex-start;color:var(--muted);line-height:1.5;font-size:13px}
+.srv-note .icon {margin-top:2px}
+#modal .srv-manager .srv-note.srv-admin{color:#874400;background:#fff6e5;padding:10px 12px;border-radius:var(--radius-md)}
+.desk-id .desk-root{flex:none;padding:2px 6px;font-size:12px;line-height:1.4;border-radius:6px;color:#874400;background:#fff0d6}
+#modal .srv-manager .srv-access {gap:10px;padding-top:16px;border-top:1px solid var(--line);align-items:flex-start;cursor:pointer;margin:0;font-size:14px;font-weight:550}
+#modal .srv-access input {width:17px;height:17px;margin-top:1px}
+#modal .srv-access small {display:block;font-weight:400;font-size:12.5px;line-height:1.5;color:var(--muted);margin-top:4px}
+.srv-manager #srv-status {color:#a02f1d;font-size:13px;line-height:1.45;flex:none;padding:8px var(--dialog-pad);background:#fff2ef;max-height:22vh;overflow:auto}
+.srv-manager #srv-status:empty {display:none}
+#modal .srv-manager :is(#srv-actions,#srv-confirm-row) {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;flex:none;margin:0;padding:14px var(--dialog-pad);border-top:1px solid var(--line)}
+#srv-back {color:var(--muted);padding-inline:10px;margin-right:auto}
+@media(min-width:741px){#srv-back.srv-list-back{display:none}}
+#srv-confirm-row strong {flex:1 1 170px;max-height:4em;overflow:auto}
+#srv-confirm-row #srv-yes {background:#a02f1d}
+@media(max-width:890px){.srv-manager .srv-rail{flex-basis:254px;padding-inline:12px}}
+@media(max-width:740px){
+ #modal.srv-manage {--dialog-width:566px}
+ .srv-manager.srv-list-only .srv-details,.srv-manager:not(.srv-list-only) .srv-rail{display:none}
+ .srv-manager .srv-rail {flex:1;height:min(460px,calc(100dvh - 106px));border:0}
+ #srv-form {padding-block:16px}
+}
+@media(max-width:490px){
+ .srv-fields{gap:12px;grid-template-columns:repeat(3,minmax(0,1fr)) 78px}
+ .srv-fields :is(.srv-kind,.srv-name,.srv-user,.srv-dir){grid-column:1/-1}
+ #modal .srv-manager :is(#srv-actions,#srv-confirm-row){padding-block:10px}
+ #modal #srv-actions #srv-open {width:100%}
+ #modal #srv-actions:has(#srv-store[hidden]) #srv-open{width:auto}
+ #srv-confirm-row strong{flex-basis:100%}
+}
+@media(max-height:460px){
+ #modal .srv-manager #srv-actions #srv-open {width:auto;flex:1;padding-inline:8px}
+ #modal .srv-manager #srv-actions button{min-height:32px;font-size:12px;padding:4px}
+ #modal .srv-manager :is(#srv-actions,#srv-confirm-row){padding-block:6px}
+ #modal .srv-manager #srv-confirm-row strong {max-height:2.5em}
+ #modal .srv-manager .srv-rail {gap:6px;padding-block:6px}
+}
