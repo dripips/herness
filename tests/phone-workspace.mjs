@@ -143,6 +143,13 @@ try{
  const count=await page.evaluate(()=>host.calls.length)
  assert.ok((await ask('wsRead',{server,path:'remote.md'},0,false,true)).error)
  assert.deepEqual((await ask('wsServers',{},0,false,true)).data.servers,[])
+ await page.evaluate(()=>{host.db.projects[0].servers[0].phone=true})
+ const privileged=(await ask('wsServers',{},0,false,true)).data.servers
+ assert.equal(privileged.length,1)
+ assert.equal(privileged[0].root,true)
+ assert.notEqual(privileged[0].id,server)
+ await page.evaluate(()=>{host.db.projects[0].servers[0].phone=false})
+ assert.deepEqual((await ask('wsServers',{},0,false,true)).data.servers,[])
  assert.equal(await page.evaluate(()=>host.calls.length),count)
  await click('scope')
  await page.uncheck('.scope-row[data-folder="p0"] [name=servers]')

@@ -137,6 +137,33 @@ fn stage(dir: &Path, id: &str, data: &[u8]) -> Result<()> {
     Ok(())
 }
 
+fn staged_image(root: &Path, id: &str) -> Result<(PathBuf, Vec<u8>)> {
+    let (path, digest) = IMAGES
+        .lock()
+        .map_err(|_| EXPIRED)?
+        .get(id)
+        .cloned()
+        .ok_or(EXPIRED)?;
+    if path.parent() != Some(root) {
+        return Err(EXPIRED.into());
+    }
+    let bytes = read_file(&path).map_err(|_| EXPIRED)?;
+    if <[u8; 32]>::from(Sha256::digest(&bytes)) != digest {
+        return Err(EXPIRED.into());
+    }
+    Ok((path, bytes))
+}
+
+pub(crate) fn staged_thumbnail(dir: &Path, id: &str) -> Result<Vec<u8>> {
+    let (_, bytes) = staged_image(&cache(dir, false)?, id)?;
+    let image = decode(&bytes, ImageFormat::Png)?;
+    if image.width() <= 768 && image.height() <= 576 {
+        png(&image)
+    } else {
+        png(&image.thumbnail(768, 576))
+    }
+}
+
 pub fn resolve(dir: &Path, ids: &[String]) -> Result<Vec<String>> {
     if ids.is_empty() {
         return Ok(vec![]);
@@ -145,18 +172,13 @@ pub fn resolve(dir: &Path, ids: &[String]) -> Result<Vec<String>> {
         return Err(TOO_MANY.into());
     }
     let root = cache(dir, false).map_err(|_| EXPIRED)?;
-    let images = IMAGES.lock().map_err(|_| EXPIRED)?;
     let mut result = Vec::new();
     for id in ids {
-        let (path, digest) = images.get(id).ok_or(EXPIRED)?;
-        if path.parent() != Some(&root) || result.contains(path) {
+        let (path, _) = staged_image(&root, id)?;
+        if result.contains(&path) {
             return Err(EXPIRED.into());
         }
-        let bytes = read_file(path).map_err(|_| EXPIRED)?;
-        if <[u8; 32]>::from(Sha256::digest(&bytes)) != *digest {
-            return Err(EXPIRED.into());
-        }
-        result.push(path.clone());
+        result.push(path);
     }
     result
         .iter()
@@ -471,6 +493,26 @@ pub async fn paste_attachment(
         .map_err(|_| STORAGE)?
 }
 
+// A phone can close or lose its grant between uploading an image and sending
+// the message. Only retire an exact, process-local handle in our cache.
+fn discard(dir: &Path, id: &str) -> Result<()> {
+    let root = cache(dir, false)?;
+    let mut images = IMAGES.lock().map_err(|_| STORAGE)?;
+    let (path, _) = images.get(id).ok_or(EXPIRED)?;
+    if path.parent() != Some(&root) {
+        return Err(EXPIRED.into());
+    }
+    fs::remove_file(path).map_err(|_| STORAGE)?;
+    images.remove(id);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn discard_attachment(app: tauri::AppHandle, id: String) -> Result<()> {
+    let dir = app.path().app_data_dir().map_err(|_| STORAGE)?;
+    discard(&dir, &id)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -589,12 +631,22 @@ mod tests {
         }
         cache(&other.0, true).unwrap();
         assert!(resolve(&other.0, &ids).is_err());
+        assert!(staged_thumbnail(&other.0, &ids[0]).is_err());
+        let thumb = staged_thumbnail(&tmp.0, &ids[0]).unwrap();
+        let image = image::load_from_memory(&thumb).unwrap();
+        assert!(image.width() <= 768 && image.height() <= 576);
+        assert!(discard(&other.0, &ids[1]).is_err());
+        assert!(discard(&tmp.0, "../workspace.lock").is_err());
         assert!(resolve(&tmp.0, &vec![ids[0].clone(); 2]).is_err());
         assert!(resolve(&tmp.0, &["../workspace.lock".into()]).is_err());
         let mut altered = fs::read(&paths[0]).unwrap();
         altered[10] ^= 1;
         fs::write(&paths[0], altered).unwrap();
         assert!(resolve(&tmp.0, &ids).is_err());
+        assert!(staged_thumbnail(&tmp.0, &ids[0]).is_err());
+        discard(&tmp.0, &ids[1]).unwrap();
+        assert!(!Path::new(&paths[1]).exists());
+        assert!(resolve(&tmp.0, &ids[1..2]).is_err());
         let keep = tmp.0.join(CACHE).join("unrelated.png");
         fs::write(&keep, b"other").unwrap();
         clean(&tmp.0);

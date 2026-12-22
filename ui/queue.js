@@ -72,7 +72,10 @@ function advance(p){
  const {access,mode,text}=q
  let prepared=pendingPlans.get(q)
  const files=pendingFiles.get(q)||[]
- if(q.device&&(!phoneGrant(p,t,q.device)||p.previewContext)|| (q.files?.length&&!files.length)||(q.reviewed&&!prepared)||!['project','read'].includes(access)||access!==effective(t)||!Object.hasOwn(modeLabels,mode)||account.auth!=='chatgpt'){
+ const authorized=q.device
+  ? access===q.device.access&&!full.has(t.id)&&phoneGrant(p,t,q.device)
+  : linkAccess(access)&&access===effective(t)
+ if(!authorized||(q.files?.length&&!files.length)||(q.reviewed&&!prepared)||!Object.hasOwn(modeLabels,mode)||account.auth!=='chatgpt'){
   holdQueue(p);render();persist().catch(()=>{});return
  }
  if(mode==='direct'){

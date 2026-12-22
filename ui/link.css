@@ -83,3 +83,7 @@ dialog.link-modal.wide{width:min(624px,94vw)}
 .scope-perms label{gap:6px;cursor:pointer;font-size:12.5px;min-height:26px}
 .scope-perms label:has(:disabled){color:var(--muted);cursor:default}
 .scope-perms input{width:15px;height:15px;margin:0}
+
+.scope-help summary{cursor:pointer;color:var(--accent);font-weight:550;padding:8px 0}
+.scope-help{margin-bottom:10px}
+.scope-help p{font-size:13px;line-height:1.45}

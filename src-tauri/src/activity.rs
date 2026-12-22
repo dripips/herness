@@ -846,6 +846,7 @@ fn item_event(item: &Value, cwd: &Path, started: bool) -> Option<Value> {
         "mcpToolCall" | "dynamicToolCall" => (
             "tool",
             match item["tool"].as_str() {
+                Some("herness_sudo") => "SSH · sudo",
                 Some("herness_memory") => "Поиск в памяти проекта",
                 Some(
                     "read_file" | "read_text_file" | "read_media_file" | "read_multiple_files",

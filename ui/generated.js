@@ -26,6 +26,7 @@ function importPictures(p,t){
    changed=true
   }
   if(changed){
+   phoneMediaChanged(t)
    if(task()===t&&view==='chat'){
     const box=$('.conversation')
     render(!!box&&box.scrollHeight-box.scrollTop-box.clientHeight<60)
@@ -138,7 +139,7 @@ async function recoverGenerated(p,t){
    }
    if(target!==t)delete target.imageWarning
   }
-  if(count){await persist();render(true)}
+  if(count){phoneMediaChanged(t);await persist();render(true)}
   if(btn?.isConnected)dismiss()
   notice(count?'Восстановлено изображений · '+count:'Новых изображений в этой сессии нет')
  }finally{if(btn?.isConnected){btn.disabled=false;btn.textContent='Найти изображения в Codex'}}

@@ -24,6 +24,29 @@ function directDepths(id){
  const rank=value=>depthOrder.includes(value)?depthOrder.indexOf(value):depthOrder.length
  return [...choices].sort((a,b)=>rank(a)-rank(b))
 }
+// Share only the model catalogue and numeric usage windows, never account data.
+function phoneSettings(p){
+ const models=compatibleModels([]).slice(0,32).filter(id=>id.length<=96).map(id=>({
+  id,name:modelTitle(id),depths:directDepths(id).filter(e=>typeof e==='string'&&e.length<=24).slice(0,12),
+  effort:supportedDepth(id,modelInfo(id)?.defaultReasoningEffort||'medium')
+ }))
+ const selected=models.find(m=>m.id===p.direct?.id)||models.find(m=>modelInfo(m.id)?.isDefault)||models[0]
+ const limits=[]
+ for(const k of ['','secondary']){
+  const read=f=>account.limits?.[k?k+f[0].toUpperCase()+f.slice(1):f]
+  const used=read('usedPercent')
+  if(Number.isFinite(used))limits.push({left:Math.min(100,Math.max(0,100-used)),minutes:Number(read('windowDurationMins'))||0,reset:Number(read('resetsAt'))||0})
+ }
+ return {taskInfo:true,models,selected:selected?.id,effort:selected?.id===p.direct?.id?p.direct?.effort:selected?.effort,limits,at:limitAt,stale:limitFailure}
+}
+function phoneChoice(p,params,files){
+ if(params.mode!=='direct')return null
+ const choice=params.choice??p.direct
+ if(params.choice!=null&&(typeof choice?.id!=='string'||!directDepths(choice.id).includes(choice.effort)))
+  throw Error('Выбери модель и глубину из списка на компьютере.')
+ const {id,effort}=directRoute(p,files,false,choice)
+ return {id,effort}
+}
 const effortHints={
  none:'Для прямых ответов без дополнительного анализа.',
  minimal:'Для коротких ответов и простых уточнений.',

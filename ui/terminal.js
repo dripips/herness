@@ -5,7 +5,7 @@ function deskTerminal(parent,{prefix,cwd,name,location,current,execute,onHide,on
  const remote=!!execute
  const tool=(id,glyph,label)=>`<button type="button" class="term-tool" id="${prefix}-${id}" title="${label}" aria-label="${label}">${icon(glyph,16)}</button>`
  const commandId=remote?'cmd':'command'
- const help=remote?'Запуск в домашней папке пользователя SSH. До 30 секунд, без интерактивного ввода.':'Запуск в выбранной папке с твоими правами. До 5 минут и 256 КБ вывода, без интерактивного ввода.'
+ const help=remote?'Запуск в домашней папке пользователя SSH. До 30 секунд, без интерактивного ввода. Для автоподстановки включи sudo в профиле и начни команду с sudo.':'Запуск в выбранной папке с твоими правами. До 5 минут и 256 КБ вывода, без интерактивного ввода.'
  const root=document.createElement('section')
  root.className='term'
  root.setAttribute('aria-label',remote?'Консоль SSH':'Локальная консоль')

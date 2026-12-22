@@ -4,7 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'client.dart';
+import 'terminal.dart';
 import 'theme.dart';
+
+String _serverName(Json profile) => profile['root'] == true
+    ? 'root · ${word(profile['name'])}'
+    : word(profile['name']);
 
 /// Uses the paired computer for all filesystem and server operations. Nothing
 /// from the editor is stored in chat history, snapshot storage or a draft file.
@@ -176,7 +181,7 @@ class _BrowserState extends State<_Browser> {
   Json? get server => widget.server;
   bool get profiles => scope.page.servers && server == null;
   String get path => dirs.join('/');
-  String get folder => server == null ? scope.title : word(server?['name']);
+  String get folder => server == null ? scope.title : _serverName(server!);
 
   @override
   void initState() {
@@ -349,6 +354,12 @@ class _BrowserState extends State<_Browser> {
     final name = word(item['name']);
     final host = '${word(item['host'])}:${item['port']}';
     final protocol = word(item['protocol']).toUpperCase();
+    final terminal =
+        profiles &&
+        scope.writes &&
+        scope.grant?['sshTerminal'] == true &&
+        item['terminal'] == true &&
+        protocol == 'SSH';
     return ListTile(
       leading: Icon(
         profiles
@@ -361,9 +372,49 @@ class _BrowserState extends State<_Browser> {
         color: profiles || dir ? Hn.green : Hn.muted,
         size: 22,
       ),
-      title: _line(name, Hn.row),
+      title: profiles && item['root'] == true
+          ? Row(
+              children: [
+                Expanded(child: _line(name, Hn.row)),
+                const SizedBox(width: Hn.xs),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Hn.warning.withValues(alpha: .10),
+                    borderRadius: Hn.radius,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      'root',
+                      style: Hn.label.copyWith(color: Hn.warning),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : _line(name, Hn.row),
       subtitle: profiles ? _line('$protocol · $host', Hn.note) : null,
-      trailing: profiles || dir
+      trailing: terminal
+          ? IconButton(
+              tooltip: 'Терминал SSH',
+              onPressed: !scope.online
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => TerminalPage(
+                          client: scope.client,
+                          device: scope.page.device,
+                          projectKey: scope.page.projectKey,
+                          server: item,
+                        ),
+                      ),
+                    ),
+              icon: const Icon(Icons.terminal, color: Hn.green),
+            )
+          : profiles || dir
           ? const Icon(Icons.chevron_right, size: 18)
           : item['dir'] == null
           ? const Icon(Icons.more_horiz)
@@ -588,7 +639,7 @@ class _EditorState extends State<_Editor> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (server != null) ...[
-                        Text(word(server?['name']), style: Hn.row),
+                        Text(_serverName(server!), style: Hn.row),
                         Text(
                           '${word(server?['host'])}:${server?['port']}',
                           style: Hn.note,
@@ -796,7 +847,7 @@ class _EditorState extends State<_Editor> {
             children: [
               _line(filename, Hn.subtitle),
               _line(
-                server == null ? scope.title : word(server?['name']),
+                server == null ? scope.title : _serverName(server!),
                 Hn.label,
               ),
             ],

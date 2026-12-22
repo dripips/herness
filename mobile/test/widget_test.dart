@@ -672,6 +672,7 @@ void main() {
       expect(find.text('Авто'), findsOneWidget);
       await _tap(tester, find.text('Авто'));
       await _tap(tester, find.text('Codex напрямую'));
+      await _tap(tester, find.text('Выбрать'));
       await tester.enterText(find.byType(TextField), '  Проверь оплату  ');
       await _tap(tester, find.byTooltip('Отправить'));
       expect(desktop.requests('send').single, {
@@ -684,6 +685,7 @@ void main() {
       expect(find.text('QA-002'), findsOneWidget);
       await _tap(tester, find.text('Codex напрямую'));
       await _tap(tester, find.text('Эконом'));
+      await _tap(tester, find.text('Выбрать'));
       await tester.enterText(find.byType(TextField), 'Потом проверь отчёт');
       await _tap(tester, find.byTooltip('В очередь'));
       expect(desktop.requests('send').last, {

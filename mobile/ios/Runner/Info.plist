@@ -30,6 +30,8 @@
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Herness ищет связанные компьютеры в локальной сети для прямого подключения и может использовать твой локальный Relay.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Выбери фото или скриншоты, которые хочешь прикрепить к сообщению в Herness.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

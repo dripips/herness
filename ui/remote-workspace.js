@@ -1,9 +1,11 @@
 // Files are opened only by an explicit, paired device request. The caller
 // never supplies a native command, a server profile, a root or a user.
 const phoneDesks=new WeakMap()
-// Existing phone grants cover ordinary profiles only. A saved root login
-// would still be privileged even when the one-time root flag is false.
-const phoneProfile=s=>validProfile(s)&&!rootProfile(s)
+// Existing grants never implicitly include a privileged login.
+const phoneProfile=s=>validProfile(s)&&(s.phone===true||(!rootProfile(s)&&s.phone!==false))
+function phoneServerProfile({host,port,user,name,dir,protocol}){
+ return {host,port,user,name,dir,protocol,agents:false}
+}
 function phoneEntry(name){
  return typeof name==='string'&&name.length>0&&name.length<=255&&name===name.trim()&&
   !/[\\/\x00-\x1f:\u202a-\u202e\u2066-\u2069]/.test(name)&&!name.startsWith('.')&&
@@ -39,7 +41,7 @@ async function companionWorkspace(p,g,peer,m,valid){
    let id=[...desk.profiles].find(([,v])=>v===item)?.[0]
    if(!id){id=linkNonce();desk.profiles.set(id,item)}
    const {name,protocol,host,port,dir}=item
-   return {id,name,protocol,host,port,dir}
+   return {id,name,protocol,host,port,dir,...(phoneShellAllowed(g,item)?{terminal:true}:{}),...(rootProfile(item)?{root:true}:{})}
   })}
  }
  const path=q.path
@@ -61,7 +63,7 @@ async function companionWorkspace(p,g,peer,m,valid){
  }
  let data
  try{
-  data=remote?await invoke('server_io',{cwd,profile,action:op}):await deskFileAction(cwd,op)
+  data=remote?await invoke('server_io',{cwd,profile:phoneServerProfile(profile),action:op}):await deskFileAction(cwd,op)
  }catch(e){
   if(/изменился|изменил(ся|ась)/i.test(String(e)))throw Error('Файл изменился. Сохрани свою правку отдельно и перечитай файл.')
   throw Error(save?'Не удалось подтвердить запись. Проверь файл на компьютере.':'Не удалось открыть. Проверь права, тип файла и подключение на компьютере.')

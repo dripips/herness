@@ -63,6 +63,7 @@ class _Peer extends Companion {
           'servers': [
             {
               'name': 'Стенд',
+              'root': true,
               'id': serverId,
               'host': 'shop.example.test',
               'protocol': 'sftp',
@@ -200,7 +201,9 @@ void main() {
     (t) async {
       final peer = await _start(t, servers: true, files: false);
       expect(peer.requests.single.action, 'wsServers');
+      expect(find.text('root'), findsOneWidget);
       await _tap(t, find.text('Стенд'));
+      expect(find.text('root · Стенд'), findsWidgets);
       expect(peer.requests.last.params, {
         'path': '',
         'offset': 0,
@@ -215,6 +218,7 @@ void main() {
       await _edit(t, changed);
       await _tap(t, find.byTooltip('Сохранить'));
       expect(find.text('shop.example.test:2222'), findsOneWidget);
+      expect(find.text('root · Стенд'), findsWidgets);
       expect(find.text('/srv/web/notes.txt'), findsWidgets);
       await _tap(t, find.text('Отмена'));
       expect(peer.requests.last.action, 'wsRead');

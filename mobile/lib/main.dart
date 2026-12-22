@@ -1,16 +1,22 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
 
 import 'client.dart';
+import 'chat_media.dart';
+import 'chat_settings.dart';
 import 'relay.dart';
 import 'changes.dart';
 import 'start.dart';
 import 'theme.dart';
 import 'snapshots.dart';
 import 'workspace.dart';
+import 'terminal.dart';
+
+part 'chat_attachments.dart';
 
 const _green = Hn.green, _hint = Hn.muted, _bg = Hn.soft;
 const _labels = {
@@ -188,6 +194,11 @@ abstract class _Watching<T extends _Screen> extends State<T> {
     return jsonEncode([
       channel.connected,
       grant?['access'],
+      grant?['accessModes'],
+      grant?['fullAccess'],
+      grant?['media'],
+      grant?['terminal'],
+      grant?['sshTerminal'],
       grant?['forge'],
       if (watchedTask == null) ...[grant?['workspace'], grant?['servers']],
       grant?['busy'],
@@ -439,6 +450,7 @@ class _ProjectState extends _Watching<ProjectPage> {
   final tasks = <Json>[];
   int total = 0;
   bool busy = false, loaded = false;
+  Json? settings;
   @override
   Future<Json> read(bool more) async {
     final result = await channel.call('tasks', {
@@ -458,6 +470,7 @@ class _ProjectState extends _Watching<ProjectPage> {
   Json toCache() => {
     'total': total,
     'busy': busy,
+    'settings': settings,
     'tasks': tasks.take(90).toList(),
   };
   @override
@@ -471,6 +484,7 @@ class _ProjectState extends _Watching<ProjectPage> {
     busy = result['busy'] == true;
     loaded = true;
     if (!more) {
+      settings = result['settings'];
       final samePage =
           !resized &&
           tasks.length >= fresh.length &&
@@ -494,32 +508,51 @@ class _ProjectState extends _Watching<ProjectPage> {
     if (mounted) await refresh(silent: true);
   }
 
-  Widget _workspace({required bool servers}) => FilledButton.tonalIcon(
-    style: FilledButton.styleFrom(
-      backgroundColor: Hn.wash,
-      foregroundColor: Hn.green,
-      minimumSize: const Size(0, 46),
-      padding: const EdgeInsets.symmetric(horizontal: Hn.md),
-    ),
-    icon: Icon(servers ? Icons.dns_outlined : Icons.folder_outlined),
-    label: Text(servers ? 'Серверы' : 'Файлы'),
-    onPressed: !channel.connected
-        ? null
-        : () async {
-            await Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => WorkspacePage(
-                  client: channel.client,
-                  device: channel.device,
-                  projectKey: channel.key,
-                  servers: servers,
-                ),
-              ),
-            );
-            if (mounted && !current) await refresh(silent: true);
-          },
-  );
+  Widget _workspace({bool servers = false, bool terminal = false}) =>
+      FilledButton.tonalIcon(
+        style: FilledButton.styleFrom(
+          backgroundColor: Hn.wash,
+          foregroundColor: Hn.green,
+          minimumSize: const Size(0, 46),
+          padding: const EdgeInsets.symmetric(horizontal: Hn.md),
+        ),
+        icon: Icon(
+          terminal
+              ? Icons.terminal
+              : servers
+              ? Icons.dns_outlined
+              : Icons.folder_outlined,
+        ),
+        label: Text(
+          terminal
+              ? 'Терминал'
+              : servers
+              ? 'Серверы'
+              : 'Файлы',
+        ),
+        onPressed: !channel.connected
+            ? null
+            : () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => terminal
+                        ? TerminalPage(
+                            client: channel.client,
+                            device: channel.device,
+                            projectKey: channel.key,
+                          )
+                        : WorkspacePage(
+                            client: channel.client,
+                            device: channel.device,
+                            projectKey: channel.key,
+                            servers: servers,
+                          ),
+                  ),
+                );
+                if (mounted && !current) await refresh(silent: true);
+              },
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -530,7 +563,8 @@ class _ProjectState extends _Watching<ProjectPage> {
         title: heading(channel.name),
         actions: [syncButton, channel.git(context)],
       ),
-      floatingActionButton: canWrite && loaded && !busy
+      floatingActionButton:
+          canWrite && loaded && (!busy || grant['accessModes'] == true)
           ? FloatingActionButton.extended(
               onPressed: () => chat(),
               icon: const Icon(Icons.edit_outlined),
@@ -546,7 +580,9 @@ class _ProjectState extends _Watching<ProjectPage> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 104),
             children: [
               banner,
-              if (grant['workspace'] == true || grant['servers'] == true)
+              if (grant['workspace'] == true ||
+                  grant['servers'] == true ||
+                  (grant['access'] == 'project' && grant['terminal'] == true))
                 Padding(
                   padding: const EdgeInsets.only(bottom: Hn.md),
                   child: Wrap(
@@ -556,6 +592,9 @@ class _ProjectState extends _Watching<ProjectPage> {
                       if (grant['workspace'] == true)
                         _workspace(servers: false),
                       if (grant['servers'] == true) _workspace(servers: true),
+                      if (grant['access'] == 'project' &&
+                          grant['terminal'] == true)
+                        _workspace(terminal: true),
                     ],
                   ),
                 ),
@@ -577,7 +616,9 @@ class _ProjectState extends _Watching<ProjectPage> {
               ),
               if (busy)
                 note(
-                  'Открой активный чат, чтобы отправить сообщение в очередь.',
+                  grant['accessModes'] == true
+                      ? 'Новые сообщения и задачи попадут в очередь проекта.'
+                      : 'Открой активный чат, чтобы отправить сообщение в очередь.',
                 ),
               if (loaded && tasks.isEmpty)
                 note('В этом проекте пока нет доступных чатов.'),
@@ -627,8 +668,14 @@ class _ProjectState extends _Watching<ProjectPage> {
 }
 
 class ChatPage extends _Screen {
-  const ChatPage(super.channel, {super.key, this.initial});
+  const ChatPage(
+    super.channel, {
+    super.key,
+    this.initial,
+    this.picker = pickChatFiles,
+  });
   final Json? initial;
+  final ChatPicker picker;
   @override
   State<ChatPage> createState() => _ChatState();
 }
@@ -662,16 +709,45 @@ class _ChatState extends _Watching<ChatPage> {
       saved.data['task']?['control'] == widget.initial?['control'];
 
   String? id;
-  String mode = 'auto';
+  final settings = ChatSettings();
+  String get mode => settings.mode;
+  String? _access;
+  bool get supportsAccess => channel.grant?['accessModes'] == true;
+  bool get projectAccess => channel.grant?['access'] == 'project';
+  bool get fullAllowed =>
+      supportsAccess && projectAccess && channel.grant?['fullAccess'] == true;
+  String get access =>
+      _access ??
+      (task['access'] == 'read' || !projectAccess ? 'read' : 'project');
+  final files = <ChatFile>[];
+  final _thumbnails = _Thumbnails();
+  bool picking = false;
+  double? uploading;
   Json snapshot = {};
   Json get task => snapshot['task'] ?? widget.initial ?? {};
   bool get active => ['active', 'waiting'].contains(task['state']);
+  bool get queue =>
+      active || (supportsAccess && channel.grant?['busy'] == true);
+  bool get acceptsMessages =>
+      id == null ||
+      snapshot['task']?['control'] == true ||
+      snapshot['task']?['canSend'] == true;
   bool get canAct =>
       !sending &&
+      !picking &&
       channel.connected &&
+      canWrite &&
+      snapshot['task']?['control'] == true;
+  bool get canSend =>
+      !sending &&
+      !picking &&
+      channel.connected &&
+      acceptsMessages &&
+      task['canSend'] != false &&
+      (access != 'full' || fullAllowed) &&
       (id == null
-          ? (channel.grant?['busy'] != true)
-          : canWrite && snapshot['task']?['control'] == true);
+          ? (supportsAccess || channel.grant?['busy'] != true)
+          : canWrite);
   @override
   void initState() {
     id = widget.initial?['id'];
@@ -723,6 +799,7 @@ class _ChatState extends _Watching<ChatPage> {
     final follow = !scroll.hasClients || scroll.position.extentAfter < 90;
     if (!more) {
       snapshot = resp;
+      if (!fullAllowed && _access == 'full') _access = null;
       _pending = null;
       final start = resp['before'] as int? ?? 0;
       if (start > 0 && !history.containsKey(start - 1)) {
@@ -753,8 +830,68 @@ class _ChatState extends _Watching<ChatPage> {
     }
   }
 
+  Future<void> pickFiles() async {
+    if (sending || picking) return;
+    if (channel.grant?['media'] != true) {
+      feedback('Обнови Herness на компьютере для отправки вложений.');
+      return;
+    }
+    if (files.length >= maxChatFiles) {
+      feedback('В одном сообщении может быть до 6 вложений.');
+      return;
+    }
+    _dialog = true;
+    try {
+      final source = await _chooseFiles(context);
+      if (source == null || !mounted || channel.grant?['media'] != true) return;
+      setState(() => picking = true);
+      final picks = await widget.picker(source, maxChatFiles - files.length);
+      if (!mounted || channel.grant?['media'] != true || picks.isEmpty) return;
+      final staged = await stageChatFiles(files, picks);
+      if (mounted && channel.grant?['media'] == true) files.addAll(staged);
+    } catch (e) {
+      if (mounted && channel.grant != null) {
+        feedback(
+          e is String
+              ? e
+              : 'Не удалось прочитать вложение. Попробуй выбрать файл ещё раз.',
+        );
+      }
+    } finally {
+      _dialog = false;
+      if (mounted) setState(() => picking = false);
+    }
+  }
+
+  Future<void> send() async {
+    final text = editor.text.trim();
+    if (!canSend || text.isEmpty && files.isEmpty) return;
+    final chosen = access, version = task['version'];
+    if (chosen == 'full') {
+      _dialog = true;
+      final confirmed = fullAllowed && await _confirmFull();
+      _dialog = false;
+      if (!confirmed ||
+          !mounted ||
+          !canSend ||
+          !fullAllowed ||
+          chosen != access ||
+          version != task['version']) {
+        return;
+      }
+    }
+    await act('send', {
+      'version': version,
+      'mode': mode,
+      ...settings.params,
+      if (supportsAccess) 'access': chosen,
+      if (chosen == 'full') 'confirmFull': true,
+      'text': text,
+    });
+  }
+
   Future<void> act(String action, Json params) async {
-    if (!canAct) return;
+    if (action == 'send' ? !canSend : !canAct) return;
     generation++;
     final draft = editor.value;
     setState(() {
@@ -762,7 +899,10 @@ class _ChatState extends _Watching<ChatPage> {
       sending = true;
       error = '';
       if (action == 'send') {
-        _pending = params['text'];
+        _pending = word(params['text']).isEmpty
+            ? counted(files.length, 'вложение', 'вложения', 'вложений')
+            : params['text'];
+        if (files.isNotEmpty) uploading = 0;
         editor.clear();
         toBottom();
       }
@@ -770,9 +910,34 @@ class _ChatState extends _Watching<ChatPage> {
     channel.memory.forget(null);
     if (id != null) channel.memory.forget(id);
     try {
+      if (action == 'send' && files.isNotEmpty) {
+        void checkAccess() {
+          if (!mounted ||
+              channel.grant?['media'] != true ||
+              params['access'] == 'full' && !fullAllowed ||
+              params.containsKey('access') && !supportsAccess) {
+            throw 'Права изменились. Проверь доступ к проекту.';
+          }
+        }
+
+        params['attachments'] = await uploadChatFiles(
+          files,
+          id,
+          (action, data) {
+            checkAccess();
+            return channel.call(action, data);
+          },
+          (progress) {
+            if (mounted) setState(() => uploading = progress);
+          },
+        );
+        checkAccess();
+      }
       final result = await channel.call(action, {'task': id, ...params});
       if (!mounted) return;
       if (action == 'send') {
+        files.clear();
+        if (_access == 'full') _access = null;
         id = result['id'];
         if (result['queued'] == true) {
           _pending = null;
@@ -791,6 +956,7 @@ class _ChatState extends _Watching<ChatPage> {
       if (mounted) {
         setState(() {
           sending = false;
+          uploading = null;
         });
         await refresh(silent: true);
       }
@@ -894,7 +1060,17 @@ class _ChatState extends _Watching<ChatPage> {
               ),
             ),
             const SizedBox(height: 5),
-            SelectableText(word(msg['text']), style: Hn.body),
+            if (word(msg['text']).isNotEmpty)
+              SelectableText(word(msg['text']), style: Hn.body),
+            for (final (index, media) in rows(msg['media']).indexed)
+              if (id != null)
+                _ChatAttachment(
+                  key: ValueKey((id, index, media['id'])),
+                  channel: channel,
+                  task: id!,
+                  media: media,
+                  queue: _thumbnails,
+                ),
           ],
         ),
       ),
@@ -1009,52 +1185,37 @@ class _ChatState extends _Watching<ChatPage> {
         ],
       ),
     );
-    final modeButton = PopupMenuButton<String>(
-      initialValue: mode,
-      tooltip: modes[mode],
-      icon: compact ? const Icon(Icons.tune, color: _green) : null,
-      onSelected: (v) => setState(() => mode = v),
-      itemBuilder: (_) => [
-        for (final entry in modes.entries)
-          PopupMenuItem(value: entry.key, child: Text(entry.value)),
-      ],
-      child: compact
-          ? null
-          : Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  const Icon(Icons.tune, size: 18, color: _green),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      modes[mode]!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const Icon(Icons.expand_more, size: 17),
-                ],
-              ),
-            ),
+    final modeButton = RunSettingsButton(
+      info: id != null && snapshot['settings']?['taskInfo'] == true
+          ? () => channel.call('taskInfo', {'task': id})
+          : null,
+      settings: settings,
+      data: snapshot['settings'] ?? channel.memory.get(null)?.data['settings'],
+      compact: compact,
+    );
+    final attachButton = IconButton(
+      tooltip: 'Прикрепить',
+      onPressed: sending || picking ? null : pickFiles,
+      icon: picking
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.attach_file),
     );
     final sendButton = ValueListenableBuilder(
       valueListenable: editor,
       builder: (_, value, _) => IconButton.filled(
-        tooltip: active ? 'В очередь' : 'Отправить',
-        onPressed: canAct && value.text.trim().isNotEmpty
-            ? () => act('send', {
-                'version': task['version'],
-                'mode': mode,
-                'text': value.text.trim(),
-              })
+        tooltip: queue ? 'В очередь' : 'Отправить',
+        onPressed: canSend && (value.text.trim().isNotEmpty || files.isNotEmpty)
+            ? send
             : null,
         icon: sending
             ? const SizedBox.square(
                 dimension: 18,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : Icon(active ? Icons.schedule : Icons.arrow_upward),
+            : Icon(queue ? Icons.schedule : Icons.arrow_upward),
       ),
     );
     return Scaffold(
@@ -1107,8 +1268,18 @@ class _ChatState extends _Watching<ChatPage> {
                         }),
                       if (word(snapshot['error']).isNotEmpty)
                         note(snapshot['error'], problem: true),
-                      if (snapshot['task']?['control'] == false)
-                        note('Управляй этим запуском на компьютере.'),
+                      if (task['canSend'] == false)
+                        note(
+                          queued == 10
+                              ? 'Очередь заполнена. Дождись выполнения одного из сообщений.'
+                              : 'Пока компьютер не принимает новые сообщения. Черновик останется в чате.',
+                        )
+                      else if (snapshot['task']?['control'] == false)
+                        note(
+                          acceptsMessages
+                              ? 'Можно добавить сообщение в очередь. Для управления текущим запуском проверь права телефона на компьютере.'
+                              : 'Управляй этим запуском на компьютере.',
+                        ),
                     ],
                     if (_pending != null)
                       message({
@@ -1127,9 +1298,7 @@ class _ChatState extends _Watching<ChatPage> {
                 icon: const Icon(Icons.forum_outlined),
                 label: const Text('Ответить на вопрос'),
               ),
-            if (id == null ||
-                _pending != null ||
-                snapshot['task']?['control'] == true)
+            if (acceptsMessages || _pending != null)
               Padding(
                 key: const ValueKey('composer'),
                 padding: compact
@@ -1138,6 +1307,16 @@ class _ChatState extends _Watching<ChatPage> {
                 child: Card(
                   child: Column(
                     children: [
+                      if (files.isNotEmpty)
+                        _DraftFiles(
+                          channel: channel,
+                          files: files,
+                          narrow: narrow,
+                          uploading: uploading,
+                          remove: sending || picking
+                              ? null
+                              : (file) => setState(() => files.remove(file)),
+                        ),
                       TextField(
                         controller: editor,
                         readOnly: sending,
@@ -1161,9 +1340,18 @@ class _ChatState extends _Watching<ChatPage> {
                                   vertical: 6,
                                 )
                               : const EdgeInsets.fromLTRB(16, 14, 16, 6),
-                          prefixIcon: compact ? modeButton : null,
+                          prefixIcon: compact
+                              ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    attachButton,
+                                    modeButton,
+                                    if (supportsAccess) _accessButton(),
+                                  ],
+                                )
+                              : null,
                           suffixIcon: compact ? sendButton : null,
-                          hintText: active
+                          hintText: queue
                               ? 'В очередь этого чата…'
                               : 'Напиши задачу…',
                         ),
@@ -1171,7 +1359,9 @@ class _ChatState extends _Watching<ChatPage> {
                       if (!compact)
                         Row(
                           children: [
+                            attachButton,
                             Expanded(child: modeButton),
+                            if (supportsAccess) _accessButton(),
                             sendButton,
                             const SizedBox(width: 6),
                           ],
@@ -1186,11 +1376,109 @@ class _ChatState extends _Watching<ChatPage> {
     );
   }
 
-  static const modes = {
-    'auto': 'Авто',
-    'direct': 'Codex напрямую',
-    'eco': 'Эконом',
+  static const _accessLabels = {
+    'read': 'Только чтение',
+    'project': 'Рабочая папка',
+    'full': 'Полный доступ',
   };
+
+  Widget _accessButton() => IconButton(
+    tooltip: 'Права · ${_accessLabels[access]}',
+    icon: Icon(switch (access) {
+      'full' => Icons.lock_open,
+      'project' => Icons.folder_outlined,
+      _ => Icons.visibility_outlined,
+    }, color: access == 'full' ? Hn.warning : Hn.green),
+    onPressed: sending
+        ? null
+        : () async {
+            _dialog = true;
+            final result = await showModalBottomSheet<String>(
+              context: context,
+              useSafeArea: true,
+              showDragHandle: true,
+              isScrollControlled: true,
+              builder: (context) => ListenableBuilder(
+                listenable: channel.client,
+                builder: (_, _) => SafeArea(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.only(bottom: Hn.sm),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Права на следующий запуск',
+                          style: Hn.subtitle,
+                        ),
+                        for (final (key, enabled, detail) in [
+                          ('read', true, 'Изучать файлы без изменений'),
+                          ('project', projectAccess, 'Менять файлы в проекте'),
+                          (
+                            'full',
+                            fullAllowed,
+                            'Работать за пределами проекта. Потребуется подтверждение',
+                          ),
+                        ])
+                          ListTile(
+                            enabled: supportsAccess && enabled,
+                            title: Text(_accessLabels[key]!),
+                            subtitle: Text(detail),
+                            trailing: access == key
+                                ? const Icon(Icons.check, color: Hn.green)
+                                : null,
+                            onTap: () => Navigator.pop(context, key),
+                          ),
+                        if (!fullAllowed)
+                          note(
+                            'На компьютере открой «Компьютеры» → этот телефон → «Проекты и права». Включи «Запись» и «Полный доступ Codex».',
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+            _dialog = false;
+            if (!mounted ||
+                result == null ||
+                !supportsAccess ||
+                result == 'full' && !fullAllowed ||
+                result == 'project' && !projectAccess) {
+              return;
+            }
+            setState(() => _access = result);
+          },
+  );
+
+  Future<bool> _confirmFull() async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => ListenableBuilder(
+          listenable: channel.client,
+          builder: (_, _) => AlertDialog(
+            scrollable: true,
+            title: const Text('Разрешить полный доступ?'),
+            content: Text(
+              fullAllowed
+                  ? 'Для этого задания в «${channel.name}» Codex сможет выполнять команды и изменять файлы на компьютере за пределами проекта. Разрешение действует один раз.'
+                  : 'Доступ отозван на компьютере.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Отмена'),
+              ),
+              FilledButton(
+                onPressed: fullAllowed && canSend
+                    ? () => Navigator.pop(context, true)
+                    : null,
+                child: const Text('Разрешить один раз'),
+              ),
+            ],
+          ),
+        ),
+      ) ??
+      false;
 }
 
 class Questions extends StatefulWidget {

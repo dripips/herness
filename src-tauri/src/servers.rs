@@ -11,6 +11,9 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 use tauri::Manager;
 
+mod sudo;
+pub(crate) use sudo::agent_sudo;
+
 const BAD: &str = "Проверь адрес, порт, пользователя и абсолютный путь на сервере.";
 const FAIL: &str =
     "Не удалось выполнить операцию. Проверь доступ, путь, ключ хоста OpenSSH или настройки FTPS.";
@@ -27,6 +30,14 @@ pub(crate) struct Profile {
     port: u16,
     dir: String,
     agents: bool,
+    #[serde(default, rename = "phone")]
+    _phone: Option<bool>,
+    #[serde(default, rename = "sudoId")]
+    sudo_id: Option<String>,
+    #[serde(default, rename = "sudoTerminal")]
+    sudo_terminal: bool,
+    #[serde(default, rename = "sudoAgents")]
+    sudo_agents: bool,
 }
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "lowercase", deny_unknown_fields)]
@@ -78,6 +89,13 @@ impl Profile {
             || (self.ssh() && !ident(&self.user, 64))
             || (!self.ssh() && !self.user.is_empty())
             || (self.agents && self.protocol != "ssh")
+            || (self.sudo_agents && !self.agents)
+            || ((self.sudo_terminal || self.sudo_agents) && self.sudo_id.is_none())
+            || self.sudo_id.as_ref().is_some_and(|id| {
+                self.protocol != "ssh"
+                    || id.len() != 32
+                    || !id.bytes().all(|b| matches!(b,b'0'..=b'9'|b'a'..=b'f'))
+            })
         {
             return Err(BAD.into());
         }
@@ -430,6 +448,32 @@ fn perform(p: &Profile, action: Action) -> Result<Value> {
 }
 
 #[tauri::command]
+pub(crate) async fn server_password(
+    app: tauri::AppHandle,
+    cwd: String,
+    profile: Profile,
+    op: String,
+    password: Option<String>,
+) -> Result<()> {
+    let password = password.map(zeroize::Zeroizing::new);
+    tauri::async_runtime::spawn_blocking(move || {
+        let activity = app.state::<Activity>();
+        let _guard = activity.local_permission()?;
+        app.state::<Store>().check(&cwd)?;
+        let key = sudo::slot(&cwd, &profile)?;
+        match (op.as_str(), password) {
+            ("set", Some(p)) if profile.sudo_terminal || profile.sudo_agents => {
+                crate::sudo_store::set(&key, &p)
+            }
+            ("remove", None) => crate::sudo_store::remove(&key),
+            _ => Err(BAD.into()),
+        }
+    })
+    .await
+    .map_err(crate::err)?
+}
+
+#[tauri::command]
 pub(crate) async fn server_io(
     app: tauri::AppHandle,
     cwd: String,
@@ -440,6 +484,14 @@ pub(crate) async fn server_io(
         let activity = app.state::<Activity>();
         let _guard = activity.local_permission()?;
         app.state::<Store>().check(&cwd)?;
+        if let Action::Exec { text } = &action {
+            if profile.sudo_terminal {
+                if let Some(command) = sudo::terminal_command(text)? {
+                    let output = sudo::terminal(&app.state::<Store>(), &cwd, &profile, command)?;
+                    return Ok(json!({"text":output}));
+                }
+            }
+        }
         perform(&profile, action)
     })
     .await
@@ -458,6 +510,10 @@ mod tests {
             protocol: "ssh".into(),
             dir: "/srv/app".into(),
             agents: false,
+            _phone: None,
+            sudo_id: None,
+            sudo_terminal: false,
+            sudo_agents: false,
         }
     }
     #[test]

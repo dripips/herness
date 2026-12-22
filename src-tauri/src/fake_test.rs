@@ -130,6 +130,7 @@ fn interactive_question_round_trip_over_stdio() {
     let req = Run {
         computer: false,
         memory: true,
+        ssh_sudo: vec![],
         project_skills: vec![],
         images: vec![],
         cwd: env::current_dir().unwrap().to_string_lossy().into_owned(),
@@ -452,6 +453,67 @@ fn chat(prompt: &str) -> Run {
         "effort":"medium","access":"read","thread":(prompt!="one").then_some("local")
     }))
     .unwrap()
+}
+
+#[test]
+fn sudo_grants_are_rebuilt_on_each_turn_and_never_parked() {
+    let pool = Prepared::default();
+    for (prompt, granted) in [("one", true), ("two", true), ("three", false)] {
+        let mut req = chat(prompt);
+        req.access = "full".into();
+        if granted {
+            req.ssh_sudo = vec!["a".repeat(32)];
+        }
+        FAKE_NEXT.set(Some(r#"
+start = read()
+first = start['method'] == 'thread/start'
+if first:
+    tools = start['params']['dynamicTools']
+    assert [t['name'] for t in tools] == ['herness_sudo']
+    assert 'a' * 32 not in json.dumps(tools)
+else:
+    assert start['method'] == 'thread/resume' and start['params']['threadId'] == 'local'
+    assert 'dynamicTools' not in start['params']
+reply(start, thread=dict(id='local'), modelProvider='openai', sandbox=dict(type='dangerFullAccess'), approvalPolicy='never')
+turn = read('turn/start')
+name = turn['params']['input'][0]['text']
+assert first == (name == 'one')
+params = dict(tool='herness_sudo', namespace=None, threadId='local', turnId=name, callId='cmd',
+              arguments=dict(id='a'*32, command='pwd'))
+send(id='x', method='item/tool/call', params=params)
+reply(turn, turn=dict(id=name, status='inProgress'))
+answer = read()['result']
+assert answer['success'] == (name != 'three')
+assert ('fixture-output' in json.dumps(answer)) == (name != 'three')
+send(id='y', method='item/tool/call', params=params)
+assert read()['result']['success'] is False
+item = dict(type='agentMessage', id='answer', phase='final_answer', text='done')
+send(method='turn/completed', params=dict(threadId='local',turn=dict(id=name,status='completed',items=[item])))
+"#));
+        let mut events = Vec::new();
+        let mut calls = 0;
+        let result = run_with_sudo(
+            req,
+            |e| events.push(e),
+            Arc::new(AtomicBool::new(false)),
+            mpsc::channel().1,
+            Some((&pool, "task")),
+            |_| unreachable!(),
+            |id, cmd, _| {
+                assert_eq!(id, "a".repeat(32));
+                assert_eq!(cmd, "pwd");
+                calls += 1;
+                Ok("fixture-output".into())
+            },
+        )
+        .unwrap();
+        assert_eq!(result["text"], "done");
+        assert_eq!(calls, usize::from(granted));
+        assert_eq!(events.iter().any(|e| e["kind"] == "status"), granted);
+        let log = json!(events).to_string();
+        assert!(!log.contains("pwd") && !log.contains("fixture-output"));
+        assert!(pool.take(None).is_none());
+    }
 }
 
 fn run_chat(pool: &Prepared, prompt: &str, reused: bool) -> Result<Value, String> {

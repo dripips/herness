@@ -10,8 +10,10 @@ mod context;
 mod forge;
 mod graph;
 mod link;
-mod servers;
 mod notify;
+mod phone_access;
+mod servers;
+mod sudo_store;
 // Unit tests substitute all OS input and capture with deterministic fakes.
 #[cfg_attr(test, allow(dead_code))]
 mod screen;
@@ -42,6 +44,7 @@ struct Activity {
     local_prompt: AtomicBool,
     runs: Mutex<HashMap<Key, Running>>,
     grants: Mutex<HashSet<Key>>,
+    phone_claims: Mutex<HashSet<Key>>,
     listed: Mutex<HashMap<String, HashSet<String>>>,
 }
 // A desktop action must never race a native permission prompt from another task.
@@ -394,6 +397,10 @@ async fn access_grant(
 }
 
 fn local_request(state: &Value, cwd: &str, id: &str) -> bool {
+    local_agent_request(state, cwd, id, false)
+}
+
+fn local_agent_request(state: &Value, cwd: &str, id: &str, sudo: bool) -> bool {
     state["projects"]
         .as_array()
         .into_iter()
@@ -403,15 +410,17 @@ fn local_request(state: &Value, cwd: &str, id: &str) -> bool {
         .any(|t| {
             t["id"] == id
                 && t["state"] == "active"
-                && t["access"] == "project"
+                && (sudo || t["access"] == "project")
                 && t["remote"].is_null()
                 && t["portable"].is_null()
                 && t["pending"].is_null()
-                && t["team"].is_null()
-                && t["messages"]
-                    .as_array()
-                    .and_then(|a| a.last())
-                    .is_some_and(|m| m["role"] == "user")
+                && t["phoneRun"].is_null()
+                && (sudo || t["team"].is_null())
+                && (sudo
+                    || t["messages"]
+                        .as_array()
+                        .and_then(|a| a.last())
+                        .is_some_and(|m| m["role"] == "user"))
         })
 }
 
@@ -424,6 +433,7 @@ async fn launch(
     run_id: String,
     mut req: codex::Run,
     agent_role: Option<String>,
+    phone: Option<Value>,
     events: Channel<Value>,
 ) -> Result<Value> {
     db.check(&req.cwd)?;
@@ -440,6 +450,13 @@ async fn launch(
         let dir = app.path().app_data_dir().map_err(err)?;
         req.images = attachments::resolve(&dir, &req.images)?;
     }
+    if !req.ssh_sudo.is_empty()
+        && (req.access != "full"
+            || agent_role.as_deref() != Some("work")
+            || !local_agent_request(&db.load()?, &req.cwd, &id, true))
+    {
+        return Err("Для sudo нужен локальный запуск исполнителя с полным доступом.".into());
+    }
     let computer = req.computer;
     let _permission = if computer {
         if req.access != "project"
@@ -453,7 +470,16 @@ async fn launch(
         None
     };
     let key = (req.cwd.clone(), id);
-    if req.access == "full" && !activity.grants.lock().map_err(err)?.remove(&key) {
+    if let Some(proof) = phone {
+        if req.access != "full"
+            || agent_role.as_deref() != Some("work")
+            || req.computer
+            || !req.ssh_sudo.is_empty()
+            || !phone_access::claim(&activity, &db.load()?, &key.0, &key.1, &proof)
+        {
+            return Err("Полный доступ с телефона не подтверждён для этой задачи.".into());
+        }
+    } else if req.access == "full" && !activity.grants.lock().map_err(err)?.remove(&key) {
         return Err("Подтвердите полный доступ для текущей задачи".into());
     }
     if !matches!(req.access.as_str(), "read" | "project" | "full") {
@@ -515,7 +541,7 @@ async fn launch(
         // snapshot lets the view include trailing evidence before saving.
         let mut observations = Vec::new();
         let prepared = app.state::<codex::Prepared>();
-        let mut output = codex::run_interactive(
+        let mut output = codex::run_with_sudo(
             req,
             |event| {
                 if history_ok
@@ -555,6 +581,11 @@ async fn launch(
                     &identity.0,
                     args,
                 )
+            },
+            |id, command, cancel| {
+                let _guard = app.state::<Activity>();
+                let _permission = _guard.local_permission()?;
+                servers::agent_sudo(&store, &identity.0, id, command, cancel)
             },
         );
         if let Some(e) = issue {
@@ -723,10 +754,7 @@ async fn git_info(db: State<'_, Store>, cwd: String) -> Result<Value> {
     .map_err(err)
 }
 #[tauri::command]
-async fn watch_link(
-    app: tauri::AppHandle,
-    events: tauri::ipc::Channel<String>,
-) -> Result<Value> {
+async fn watch_link(app: tauri::AppHandle, events: tauri::ipc::Channel<String>) -> Result<Value> {
     let dir = app.path().app_data_dir().map_err(err)?;
     link::watch(&dir, move |status| events.send(status.to_owned()).is_ok())
 }
@@ -880,7 +908,10 @@ fn main() {
             choose_folder,
             attachments::choose_attachments,
             attachments::paste_attachment,
+            attachments::discard_attachment,
             store::generated::generated_read,
+            store::generated::phone_preview,
+            store::generated::phone_image,
             store::generated::generated_save,
             store::generated::generated_recover,
             store::generated::generated_links,
@@ -893,6 +924,7 @@ fn main() {
             portable_save,
             transcript_save,
             servers::server_io,
+            servers::server_password,
             portable_open,
             git_info,
             list_skills,
@@ -979,6 +1011,7 @@ mod integration {
         );
         let send = |thread: Option<String>, mode: &str, prompt: &str| {
             let req = codex::Run {
+                ssh_sudo: vec![],
                 computer: false,
                 memory: true,
                 project_skills: vec![],

@@ -19,6 +19,9 @@ const sym=m=>Object.keys(modelIds).find(s=>m?.endsWith(s))||'lead'
 const blankId=p=>p?.id+'-new'
 const activeId=()=>task()?.id||blankId(project())
 const effective=(t=task())=>full.has(t?.id||activeId())?'full':(t?t.access:project()?.nextAccess)||'project'
+// A phone permission applies to one run. Keep the desktop draft, future
+// submissions and the native full-access confirmation entirely separate.
+const runAccess=t=>live.get(t.id)?.device?.access??effective(t)
 const words=s=>s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>3).map(w=>w.slice(0,5))
 const overlaps=(a,b)=>{const set=new Set(words(a));return words(b).filter(w=>set.has(w)).length}
 function persist(){
@@ -71,6 +74,7 @@ function trackThread(t,thread,sent){
   delete t.tokens
   t.thread=thread
   t.threadLookup=sent.lookup
+  t.threadSudo=!!sent.sshSudo
  }
 }
 async function turn(p,t,plan,text,review,stage=null){
@@ -89,7 +93,7 @@ async function turn(p,t,plan,text,review,stage=null){
  const primary=stage?stage.sent.primary:!review
  const runId=job.runId=stage?.entry.runId||runKey()
  const role=stage?.entry.model||(review?plan.reviewer:plan.id)
- const access=stage?.sent.access||(review?'read':effective(t))
+ const access=stage?.sent.access||(review?'read':runAccess(t))
  const before=sent.thread&&sent.thread===t.thread?t.tokens||0:0
  const agentRole=job.agentRole=stage?.entry.kind||(review?'review':'work')
  job.started=Date.now();job.access=access;job.limitUpdated=false
@@ -108,6 +112,12 @@ async function turn(p,t,plan,text,review,stage=null){
  if(sshContext){
   if(!fitsRequest(req.prompt+sshContext))throw Error('Для профилей SSH не осталось места. Уменьши контекст задачи.')
   req.prompt+=sshContext
+  const allowed=agentServers(p,t,job,plan,access,review).filter(serverSudo).map(s=>s.sudoId)
+  if(allowed.length&&agentRole==='work'){
+   if(sent.thread&&!t.threadSudo)throw Error('Разрешения sudo изменились. Открой предварительный просмотр ещё раз.')
+   req.sshSudo=allowed
+   sent.sshSudo=true
+  }
   record(t,'Добавлены разрешённые профили SSH')
  }
  job.effort=req.effort
@@ -179,7 +189,8 @@ async function turn(p,t,plan,text,review,stage=null){
  let result
  try{
   timings.prepareMs=sinceStart()
-  result=await invoke('launch',{id:t.id,runId,agentRole,req,events:channel})
+  const phone=job.device&&access==='full'?job.device:undefined
+  result=await invoke('launch',{id:t.id,runId,agentRole,req,events:channel,...(phone?{phone}:{})})
  }finally{
   job.runId=null
   if(job.retry?.kind==='capacity'&&(!result||job.cancelling))markCapacity(role)
@@ -206,7 +217,7 @@ async function turn(p,t,plan,text,review,stage=null){
   // The next turn should include this exchange via the bounded archive.
   // Neither the private tool thread nor a stale pre-control thread can do that.
   t.closedTokens=(t.closedTokens||0)+(t.tokens||0)+(result.tokens||0)
-  delete t.thread;delete t.threadLookup;delete t.tokens
+  delete t.thread;delete t.threadLookup;delete t.threadSudo;delete t.tokens
  }
  else if(!primary)t.reviewTokens=(t.reviewTokens||0)+(result.tokens||0)
  else t.tokens=result.tokens||t.tokens||0
@@ -216,6 +227,8 @@ const retryAttachments=new WeakMap()
 async function execute(p,t,text,mode=db.mode,reviewOnly=false,prepared=null,files=prepared?.files||[],device=null){
  const priorCount=t.messages.length
  if(live.has(t.id)||t.pending)return
+ if(device&&(full.has(t.id)||!phoneGrant(p,t,device)))throw Error('Разрешение запуска с телефона изменилось.')
+ if(device?.access==='full')t.phoneRun=device
  const job={device,submitted:performance.now(),partial:'',status:'Подготовка контекста',questions:new Map(),files}
  if(prepared?.computer){
   if(live.size||t.remote||t.portable||prepared.team||effective(t)!=='project'||reviewOnly||!prepared.fresh)throw Error('Управление компьютером доступно только в локальном запуске.')
@@ -231,6 +244,7 @@ async function execute(p,t,text,mode=db.mode,reviewOnly=false,prepared=null,file
  if(!reviewOnly&&!prepared?.team?.resume){
   delete t.needsReview
   t.messages.push({role:'user',text,...(files.length?{files:fileLabels(files)}:{}),time:today(),at:Date.now()})
+  if(files.length&&!t.private&&!t.remote&&!t.portable)savePhonePreviews(p,t,t.messages.at(-1),files).catch(()=>notice('Не удалось сохранить миниатюры вложений для телефона.'))
  }
  schedulePhoneUpdate(true)
  render(task()===t)
@@ -282,8 +296,9 @@ async function execute(p,t,text,mode=db.mode,reviewOnly=false,prepared=null,file
   else retryAttachments.delete(t)
   if(linked)updateRemote(p,t)
   if(job.changedFiles)scheduleGraph(p)
-  if(t.state==='done')t.offerChanges=!t.remote&&!t.portable&&!t.private&&(!!job.changedFiles||effective(t)!=='read'&&/сдела|измен|добав|исправ|почин|созд|внедр|рефактор|обнови|реализ|разраб|\b(?:fix|implement|add|refactor|create|update)\b/iu.test(text))
-  if(full.delete(t.id))await invoke('access_grant',{cwd:p.cwd,id:t.id,enable:false}).catch(()=>{})
+  if(t.state==='done')t.offerChanges=!t.remote&&!t.portable&&!t.private&&(!!job.changedFiles||runAccess(t)!=='read'&&/сдела|измен|добав|исправ|почин|созд|внедр|рефактор|обнови|реализ|разраб|\b(?:fix|implement|add|refactor|create|update)\b/iu.test(text))
+  delete t.phoneRun
+  if(!device&&full.delete(t.id))await invoke('access_grant',{cwd:p.cwd,id:t.id,enable:false}).catch(()=>{})
   endLive(t,job);live.delete(t.id);agentsChanged(p)
   if(t.state!=='done')holdQueue(p)
   render(task()===t)

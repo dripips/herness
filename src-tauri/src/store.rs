@@ -86,6 +86,13 @@ impl Store {
             .map_err(err)?;
         self.verify(thread, cwd, task)
     }
+    pub(crate) fn server_profiles(&self, cwd: &str) -> Result<Vec<Value>> {
+        let encoded: String = self.conn()?.query_row(
+            "SELECT COALESCE(json_extract(data, '$.servers'), '[]') FROM projects WHERE root=?1",
+            [cwd], |r| r.get(0)
+        ).map_err(err)?;
+        serde_json::from_str(&encoded).map_err(err)
+    }
     pub fn managed(&self, thread: &str) -> Result<bool> {
         self.conn()?
             .query_row(

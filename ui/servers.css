@@ -46,14 +46,21 @@
 .srv-fields .srv-port {grid-column:span 1}
 .srv-fields .srv-user[hidden]+.srv-dir {grid-column:1/-1}
 #servers .srv-fields select {display:block;width:100%;margin-top:7px;min-height:44px;background:var(--fill);border:1px solid transparent;border-radius:var(--radius-md);font:inherit;font-weight:400;font-size:15px;padding-inline:10px}
-#modal #servers .srv-fields input[aria-invalid=true] {border-color:#b03b30}
+#modal #servers #srv-form input[aria-invalid=true] {border-color:#b03b30}
 #modal .srv-manager .srv-note {display:flex;gap:8px;align-items:flex-start;color:var(--muted);line-height:1.5;font-size:13px}
 .srv-note .icon {margin-top:2px}
 #modal .srv-manager .srv-note.srv-admin{color:#874400;background:#fff6e5;padding:10px 12px;border-radius:var(--radius-md)}
 .desk-id .desk-root{flex:none;padding:2px 6px;font-size:12px;line-height:1.4;border-radius:6px;color:#874400;background:#fff0d6}
-#modal .srv-manager .srv-access {gap:10px;padding-top:16px;border-top:1px solid var(--line);align-items:flex-start;cursor:pointer;margin:0;font-size:14px;font-weight:550}
+.srv-permissions{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-top:14px;border-top:1px solid var(--line)}
+#modal .srv-manager .srv-access {gap:10px;align-items:flex-start;cursor:pointer;margin:0;font-size:14px;font-weight:550}
 #modal .srv-access input {width:17px;height:17px;margin-top:1px}
-#modal .srv-access small {display:block;font-weight:400;font-size:12.5px;line-height:1.5;color:var(--muted);margin-top:4px}
+#modal .srv-access small {display:block;font-weight:400;font-size:12.5px;line-height:1.45;color:var(--muted);margin-top:2px}
+#srv-sudo-fields:not(:empty){display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:12px;background:var(--light);border:1px solid var(--line);border-radius:var(--radius-md)}
+#srv-sudo-fields:empty{display:none}
+#srv-sudo-fields .portable-field{flex:1 1 270px;min-width:0;margin:0}
+#srv-sudo-fields #srv-sudo-password{background:var(--paper);min-width:0}
+#srv-sudo-remove{min-height:var(--control-sm);font-size:13px;color:#a02f1d}
+#srv-sudo-removed{font-size:12.5px;color:#874400}
 .srv-manager #srv-status {color:#a02f1d;font-size:13px;line-height:1.45;flex:none;padding:8px var(--dialog-pad);background:#fff2ef;max-height:22vh;overflow:auto}
 .srv-manager #srv-status:empty {display:none}
 #modal .srv-manager :is(#srv-actions,#srv-confirm-row) {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;flex:none;margin:0;padding:14px var(--dialog-pad);border-top:1px solid var(--line)}

@@ -370,6 +370,7 @@ async function init(){
  if(project())project().mode??=db.mode
  let changed=false
  for(const p of db.projects)for(const t of p.tasks){
+  if(t.phoneRun){delete t.phoneRun;changed=true}
   if(t.team?.state==='active'){
    t.team.state='paused';changed=true
    for(const s of t.team.steps)if(s.state==='active')s.state='paused'

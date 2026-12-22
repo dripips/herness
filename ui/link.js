@@ -14,6 +14,8 @@ const trusted=peer=>peer&&network()?.enabled&&findPeer(peer.id)===peer
 const grantFor=(peer,key)=>peer?.grants.find(g=>g.key===key)
 const folderFor=id=>db.projects.find(p=>p.id===id)
 const remoteBusy=p=>!!(projectBusy(p)||queued(p).length||overlappingProject(p))
+const linkConsoleGranted=(g,ssh=false)=>phoneScope(g,'project')&&
+ (ssh?g.servers===true&&g.sshTerminal===true:g.terminal===true)
 const linkPresence=new Map(),linkLeases=new Map()
 let linkConfig,linkInvitation,linkCandidate,linkJoining,linkTimer,linkFlight,linkFault='',linkLastPoll=0,linkPulse=0
 let linkStreaming=false,linkGeneration=0,linkReconnect,linkMaintenance,linkWake=false,linkBackoff=1000
@@ -222,7 +224,9 @@ async function heartbeat(peer,eventsOnly=false){
   const git=['iOS','Android'].includes(peer.platform)?null:eventsOnly&&pulseGit.has(grant)?pulseGit.get(grant):await folderGit(p).catch(()=>undefined)
   pulseGit.set(grant,git)
   if(!trusted(peer)||grantFor(peer,grant.key)!==grant)continue
-  projects.push({key:grant.key,access:grant.access,name:p.name.slice(0,100),git:git??null,unavailable:git===undefined,busy:remoteBusy(p),progress:grant.progress===true,...(grant.companion?{companion:true,forge:grant.forge===true,workspace:grant.workspace===true,servers:grant.servers===true,events:phoneEvents(p)}: {})})
+  projects.push({key:grant.key,access:grant.access,name:p.name.slice(0,100),git:git??null,unavailable:git===undefined,busy:remoteBusy(p),progress:grant.progress===true,...(grant.companion?{companion:true,media:true,accessModes:true,
+   fullAccess:phoneScope(grant,'full'),terminal:linkConsoleGranted(grant),sshTerminal:linkConsoleGranted(grant,true),
+   forge:grant.forge===true,workspace:grant.workspace===true,servers:grant.servers===true,events:phoneEvents(p)}: {})})
  }
  const lease=linkNonce()
  for(const [key,entry] of linkLeases)if(!linkFresh(entry.at,40000))linkLeases.delete(key)
@@ -462,7 +466,7 @@ async function receiveLink({from,data:m}){
  if(m.type==='note')return linkNoteReceive(peer,m)
  if(!linkKey(m.request))return
  if(m.type==='desk'){
-  if(['repos','files','diff','pulls','merge','wsList','wsServers','wsRead','wsSave'].includes(m.action)){
+  if(['repos','files','diff','pulls','merge','wsList','wsServers','wsRead','wsSave','mediaRead','mediaUpload'].includes(m.action)){
    companionRequest(peer,m).catch(linkFailure)
    return
   }

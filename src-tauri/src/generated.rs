@@ -237,6 +237,92 @@ pub async fn generated_read(
     Ok(format!("data:image/png;base64,{}", STANDARD.encode(data)))
 }
 
+// Only an image staged by this process can produce a phone thumbnail. Keep
+// the original transient and store just a scoped reference in the chat.
+fn save_thumbnail(db: &Store, cwd: &str, task: &str, preview: &[u8]) -> Result<String> {
+    let id: String = Sha256::new()
+        .chain_update(b"herness:attachment-preview:")
+        .chain_update(preview)
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    db.conn()?.execute(
+        "INSERT OR IGNORE INTO generated_images(root,task,id,preview,png) VALUES(?1,?2,?3,?4,X'')",
+        params![cwd, task, id, preview],
+    ).map_err(err)?;
+    Ok(id)
+}
+
+#[tauri::command]
+pub async fn phone_preview(
+    app: tauri::AppHandle,
+    cwd: String,
+    task: String,
+    id: String,
+) -> Result<String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let db = app.state::<Store>();
+        db.check(&cwd)?;
+        if task.is_empty() || task.len() > 256 {
+            return Err(UNAVAILABLE.into());
+        }
+        let dir = app.path().app_data_dir().map_err(err)?;
+        let preview = attachments::staged_thumbnail(&dir, &id)?;
+        save_thumbnail(&db, &cwd, &task, &preview)
+    })
+    .await
+    .map_err(err)?
+}
+
+// Incremental SQLite reads keep each IPC response small even for a 32 MiB PNG.
+fn chunk(
+    db: &Store,
+    cwd: &str,
+    task: &str,
+    id: &str,
+    preview: bool,
+    offset: usize,
+) -> Result<Value> {
+    let (data, total) = {
+        let conn = db.conn()?;
+        let row: i64 = conn
+            .query_row(
+                "SELECT rowid FROM generated_images WHERE root=?1 AND task=?2 AND id=?3",
+                params![cwd, task, id],
+                |r| r.get(0),
+            )
+            .map_err(|_| UNAVAILABLE.to_owned())?;
+        let column = if preview { "preview" } else { "png" };
+        let blob = conn
+            .blob_open(rusqlite::MAIN_DB, "generated_images", column, row, true)
+            .map_err(err)?;
+        let total = blob.len();
+        let max_mib = if preview { 4 } else { 32 };
+        if offset >= total || total > max_mib * 1024 * 1024 {
+            return Err(UNAVAILABLE.into());
+        }
+        let mut bytes = vec![0; (total - offset).min(45 * 1024)];
+        blob.read_at_exact(&mut bytes, offset).map_err(err)?;
+        (bytes, total)
+    };
+    Ok(
+        json!({"mime":"image/png","next":offset+data.len(),"total":total,"data":STANDARD.encode(data)}),
+    )
+}
+
+#[tauri::command]
+pub async fn phone_image(
+    db: State<'_, Store>,
+    cwd: String,
+    task: String,
+    id: String,
+    preview: bool,
+    offset: usize,
+) -> Result<Value> {
+    chunk(&db, &cwd, &task, &id, preview, offset)
+}
+
 #[tauri::command]
 pub async fn generated_save(
     db: State<'_, Store>,
@@ -404,6 +490,23 @@ mod tests {
         assert!(read(&db, "/a", "other", id, false).is_err());
         let full = read(&db, "/a", "chat", id, true).unwrap();
         assert_eq!(image::load_from_memory(&full).unwrap().width(), 32);
+        let image = chunk(&db, "/a", "chat", id, false, 0).unwrap();
+        assert_eq!(image["data"], STANDARD.encode(&full));
+        assert_eq!(image["next"], full.len());
+        assert_eq!(image["total"], full.len());
+        let preview = vec![47; 45 * 1024 + 3];
+        let thumb = save_thumbnail(&db, "/a", "chat", &preview).unwrap();
+        assert_eq!(thumb, save_thumbnail(&db, "/a", "chat", &preview).unwrap());
+        assert!(chunk(&db, "/a", "chat", &thumb, false, 0).is_err());
+        assert!(chunk(&db, "/b", "chat", &thumb, true, 0).is_err());
+        assert!(chunk(&db, "/a", "other", &thumb, true, 0).is_err());
+        assert!(chunk(&db, "/a", "chat", &thumb, true, usize::MAX).is_err());
+        let head = chunk(&db, "/a", "chat", &thumb, true, 0).unwrap();
+        assert_eq!(head["total"], preview.len());
+        assert_eq!(head["next"], 45 * 1024);
+        let tail = chunk(&db, "/a", "chat", &thumb, true, 45 * 1024).unwrap();
+        assert_eq!(tail["data"], STANDARD.encode([47; 3]));
+        assert_eq!(tail["next"], preview.len());
         drop(db);
         fs::remove_file(file).unwrap();
     }

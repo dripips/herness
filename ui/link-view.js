@@ -109,7 +109,7 @@ function linkPeerPage(peer){
  const grants=peer.grants.map(g=>option('link-remove:'+g.key,esc(folderFor(g.pid)?.name||'Недоступно')+' · '+accessLabels[g.access],
   'Отозвать доступ и остановить связанные запуски','shield-check',icon('x',15))+
   linkProgressConsent('link-progress:'+g.key,g.progress)+
-  (g.companion?'<p class="link-scope">Управление с телефона · чаты и действия'+(g.forge?' · Git'+(g.access==='project'?' и слияние':''):'')+(g.workspace?' · Файлы':'')+(g.servers?' · Серверы':'')+'</p>':'')).join('')
+  (g.companion?'<p class="link-scope">Управление с телефона · чаты и действия'+(phoneScope(g,'full')?' · Полный доступ Codex':'')+(g.forge?' · Git'+(g.access==='project'?' и слияние':''):'')+(g.workspace?' · Файлы':'')+(g.servers?' · Серверы':'')+(linkConsoleGranted(g)?' · Терминал ПК':'')+(linkConsoleGranted(g,true)?' · Консоль SSH':'')+'</p>':'')).join('')
  return linkDesc(peer.name,[peer.platform,peer.version&&'Herness '+peer.version,lanHere(peer)?'Локальная сеть':peerHere(peer)?'В сети':'Последняя связь '+linkDate(peer.last),fingerprint(peer.id)].filter(Boolean).join(' · '),peerIcon(peer))+
  (phonePeer(peer)?option('link-scope','Проекты и права','Доступно '+peer.grants.filter(g=>g.companion&&folderFor(g.pid)).length+' из '+db.projects.length+' · Файлы, серверы и локальная сеть','folder-tree'):
   `<div class="link-label">На другом компьютере</div>`+(projects||paragraph('На втором компьютере выбери этот компьютер и нажми «Разрешить проект».')))+
@@ -128,8 +128,12 @@ function linkScopePage(peer){
   return `<div class="scope-row" data-folder="${esc(p.id)}">
    <div><strong>${esc(p.name)}</strong><small title="${esc(p.cwd)}">${esc(p.cwd)}</small></div>
    ${linkSelect('scope-access-'+i,[['','Нет доступа'],['read','Чтение'],['project','Запись']],g?.access||'')}
-   <div class="scope-perms">${[['workspace','Файлы'],['servers','Серверы'],['forge','Git']].map(([key,title])=>
-    `<label><input type="checkbox" name="${key}" ${g?.[key]?'checked':''} ${g?'':'disabled'}>${title}</label>`).join('')}</div>
+   <div class="scope-perms">${[
+    ['workspace','Файлы'],['servers','Серверы'],['forge','Git'],
+    ['terminal','Терминал ПК',linkConsoleGranted(g)],['sshTerminal','Консоль SSH',linkConsoleGranted(g,true)],
+    ['fullAccess','Полный доступ Codex',phoneScope(g,'full')]
+   ].map(([key,title,checked=g?.[key]===true])=>
+    `<label><input type="checkbox" name="${key}" ${checked?'checked':''} ${g?'':'disabled'}>${title}</label>`).join('')}</div>
   </div>`
  }).join('')
  return linkDesc('Проекты и права',peer.name+' · '+deviceName(),'smartphone')+
@@ -137,9 +141,13 @@ function linkScopePage(peer){
  <small>Подключаться напрямую в одной сети. При потере связи телефон вернётся к Relay.</small></span></label>
  <div class="scope-toolbar"><strong id="scope-count"></strong>${linkNav('all','Все проекты','check-check')}</div>
  <div class="scope-list">${rows||paragraph('Сначала открой проект на компьютере.')}</div>`+
- paragraph('Разрешённые проекты открывают чаты, действия и запуск Codex с этого телефона. «Все проекты» добавляет текущие папки для чтения. Новые папки подключаются отдельно.')+
- paragraph('«Файлы» открывает папку проекта, «Серверы» — сохранённые подключения без root, «Git» — изменения и запросы на слияние. При выборе «Запись» можно менять файлы и подтверждать слияние в отмеченных разделах. Смена уровня доступа остановит связанные запуски.')+
- actions('link-save-scope','Сохранить','link-back','Отмена')
+ paragraph('Терминал и полный доступ дают права за пределами проекта. Включай их только для доверенного телефона.')+
+ '<details class="scope-help"><summary>Как работают разрешения</summary>'+
+ paragraph('«Все проекты» добавляет текущие папки для чтения. Новые папки подключаются отдельно.')+
+ paragraph('«Терминал ПК» разрешает команды от твоего имени на компьютере. «Консоль SSH» доступна при выборе «Серверы» и запускает команды на разрешённых SSH-профилях с правами их пользователей. Обе консоли требуют «Запись».')+
+ paragraph('«Полный доступ Codex» разрешает запускать команды вне папки проекта с правами твоего пользователя и доступом к сети. Выбери «Запись» и включи его только для доверенного телефона. Каждый такой запуск подтверждается на телефоне.')+
+ paragraph('«Файлы» открывает папку проекта, «Серверы» — профили, видимые на телефоне, включая явно разрешённые подключения root, «Git» — изменения и запросы на слияние. При выборе «Запись» можно менять файлы и подтверждать слияние в отмеченных разделах. Смена уровня доступа остановит связанные запуски.')+
+ '</details>'+actions('link-save-scope','Сохранить','link-back','Отмена')
 }
 function updateScope(){
  const rows=document.querySelectorAll('#link-panel .scope-row')
@@ -148,11 +156,16 @@ function updateScope(){
   const select=row.querySelector('select')
   select.setAttribute('aria-label','Права · '+row.querySelector('strong').textContent)
   if(select.value)count++
-  for(const field of row.querySelectorAll('input'))field.disabled=!select.value
+  const servers=row.querySelector('[name=servers]').checked
+  for(const field of row.querySelectorAll('input')){
+   const write=['terminal','sshTerminal','fullAccess'].includes(field.name)
+   field.disabled=!select.value||write&&select.value!=='project'||field.name==='sshTerminal'&&!servers
+   if(field.disabled&&write)field.checked=false
+  }
  }
  $('#scope-count').textContent='Выбрано '+count+' из '+rows.length
 }
-document.addEventListener('change',e=>{if(e.target.matches('#link-panel .scope-row select'))updateScope()})
+document.addEventListener('change',e=>{if(e.target.matches('#link-panel .scope-row :is(select,[name=servers])'))updateScope()})
 async function saveScope(peer){
  if(!trusted(peer)||peer.pairing||!phonePeer(peer))throw Error('Проверь подключение телефона.')
  const previous=peer.grants,lan=peer.lan,next=[...previous]
@@ -165,7 +178,9 @@ async function saveScope(peer){
    continue
   }
   if(!linkAccess(access))throw Error('Проверь уровень доступа.')
-  const opts=Object.fromEntries(Array.from(row.querySelectorAll('input'),field=>[field.name,field.checked]))
+  const opts=Object.fromEntries(Array.from(row.querySelectorAll('input'),field=>[field.name,!field.disabled&&field.checked]))
+  if((opts.fullAccess||opts.terminal||opts.sshTerminal)&&access!=='project')throw Error('Для консоли и полного доступа Codex выбери «Запись».')
+  if(opts.sshTerminal&&!opts.servers)throw Error('Для консоли SSH выбери «Серверы».')
   if(old?.companion&&old.access===access&&Object.entries(opts).every(([k,v])=>!!old[k]===v))continue
   const key=old?.companion&&old.access===access?old.key:linkNonce()
   const grant={pid,key,access,progress:!!old?.progress,companion:true,...opts}
@@ -175,7 +190,15 @@ async function saveScope(peer){
  if(next.length>32)throw Error('Одному устройству можно открыть до 32 проектов. Уменьши выбор.')
  peer.grants=next;peer.lan=$('#link-lan').checked
  try{await persist()}catch(e){peer.grants=previous;peer.lan=lan;throw e}
- for(const g of previous)if(!grantFor(peer,g.key))stopLinkedJobs(peer,g.key)
+ let revoked=false
+ for(const g of previous){
+  const current=grantFor(peer,g.key)
+  if(!current)stopLinkedJobs(peer,g.key)
+  else if(phoneScope(g,'full')&&!phoneScope(current,'full'))revokePhone(peer,g.key,true)
+  else continue
+  revoked=true
+ }
+ if(revoked)await persist()
  refreshLan()
  linkGo('peer',{peer:peer.id})
  publishPresence(peer)

@@ -13,6 +13,8 @@ pub mod import;
 mod questions;
 #[path = "skill_input.rs"]
 mod skill_input;
+#[path = "codex/ssh.rs"]
+mod ssh;
 
 use questions::Questions;
 use serde_json::{json, Value};
@@ -34,6 +36,8 @@ pub struct Run {
     pub memory: bool,
     #[serde(default, rename = "projectSkills")]
     pub project_skills: Vec<String>,
+    #[serde(default, rename = "sshSudo")]
+    pub ssh_sudo: Vec<String>,
     #[serde(default)]
     pub images: Vec<String>,
     pub cwd: String,
@@ -536,11 +540,20 @@ impl<'a> Server<'a> {
         thread: &str,
         turn: &str,
         tool: &mut crate::context::Tool<F>,
+        sudo: &mut ssh::Tool<'_>,
     ) -> Result<Value, String> {
         loop {
             let msg = self.receive(None)?;
             if let (Some(id), Some(method)) = (msg.get("id"), msg["method"].as_str()) {
                 if method == "item/tool/call" {
+                    if msg["params"]["tool"] == ssh::NAME {
+                        let reply = sudo.respond(&msg["params"], self.cancel, self.sink);
+                        if self.cancel.load(Ordering::Acquire) {
+                            return Err(CANCELLED.into());
+                        }
+                        self.send(json!({"id":id,"result":reply}))?;
+                        continue;
+                    }
                     if msg["params"]["tool"] == "herness_computer" {
                         let reply = crate::computer::respond(
                             self.computer.as_mut(),
@@ -1510,12 +1523,30 @@ fn turn_input(text: &str, skills: Vec<Value>, images: &[String]) -> Vec<Value> {
 
 pub fn run_interactive(
     req: Run,
-    mut sink: impl FnMut(Value),
+    sink: impl FnMut(Value),
     cancel: Arc<AtomicBool>,
     answers: mpsc::Receiver<Value>,
     ready: Option<(&Prepared, &str)>,
     lookup: impl FnMut(&Value) -> Result<Value, String>,
 ) -> Result<Value, String> {
+    if !req.ssh_sudo.is_empty() {
+        return Err("Для sudo требуется локальное разрешение на сервер.".into());
+    }
+    run_with_sudo(req, sink, cancel, answers, ready, lookup, |_, _, _| {
+        unreachable!("no SSH profiles were granted")
+    })
+}
+
+pub fn run_with_sudo(
+    req: Run,
+    mut sink: impl FnMut(Value),
+    cancel: Arc<AtomicBool>,
+    answers: mpsc::Receiver<Value>,
+    ready: Option<(&Prepared, &str)>,
+    lookup: impl FnMut(&Value) -> Result<Value, String>,
+    mut execute: impl FnMut(&str, &str, &AtomicBool) -> Result<String, String>,
+) -> Result<Value, String> {
+    ssh::validate(&req)?;
     if req.computer && (req.thread.is_some() || req.access != "project") {
         return Err(
             "Для управления компьютером требуется отдельная сессия с доступом к рабочей папке."
@@ -1589,6 +1620,9 @@ pub fn run_interactive(
             if req.memory {
                 tools.push(crate::context::spec());
             }
+            if !req.ssh_sudo.is_empty() {
+                tools.push(ssh::spec());
+            }
             if req.computer {
                 params["ephemeral"] = json!(true);
                 server.computer = Some(crate::computer::Session::default());
@@ -1647,8 +1681,11 @@ pub fn run_interactive(
             run: lookup,
             remaining: if req.memory { 12 } else { 0 },
         };
+        // Codex persists the tool schema at thread/start. Never retain the
+        // profile grants or callback across turns, including resumed threads.
+        let mut sudo = ssh::Tool::new(&req.ssh_sudo, thread, turn, &mut execute);
         loop {
-            let message = match server.next_turn_event(thread, turn, &mut tool) {
+            let message = match server.next_turn_event(thread, turn, &mut tool, &mut sudo) {
                 Ok(m) => m,
                 Err(e) => {
                     server.interrupt(thread, turn);
