@@ -28,6 +28,7 @@ pub fn err(e: impl std::fmt::Display) -> String {
 pub struct Store {
     connection: Mutex<Connection>,
     startup_complete: OnceLock<()>,
+    pub(crate) terminal_permissions: crate::pty::Permissions,
 }
 impl Store {
     pub fn open(path: &Path) -> Result<Self> {
@@ -46,6 +47,7 @@ impl Store {
         Ok(Self {
             connection: Mutex::new(c),
             startup_complete: OnceLock::new(),
+            terminal_permissions: crate::pty::Permissions::default(),
         })
     }
     fn conn(&self) -> Result<std::sync::MutexGuard<'_, Connection>> {
@@ -160,6 +162,8 @@ impl Store {
         }
         c.commit().map_err(err)?;
         self.startup_complete.get_or_init(|| ());
+        self.terminal_permissions
+            .update(&data["network"], &projects);
         data["projects"] = Value::Array(projects);
         Ok(data)
     }
@@ -171,15 +175,18 @@ impl Store {
             .ok_or("Недопустимый формат проекта")?;
         let mut conn = self.conn()?;
         let tx = conn.transaction().map_err(err)?;
-        for p in projects {
-            Self::save_project(&tx, &p, false)?;
+        for p in &projects {
+            Self::save_project(&tx, p, false)?;
         }
         tx.execute(
             "INSERT OR REPLACE INTO preferences VALUES (1,?1)",
             [data.to_string()],
         )
         .map_err(err)?;
-        tx.commit().map_err(err)
+        tx.commit().map_err(err)?;
+        self.terminal_permissions
+            .update(&data["network"], &projects);
+        Ok(())
     }
 
     fn save_project(tx: &rusqlite::Transaction<'_>, p: &Value, startup: bool) -> Result<()> {

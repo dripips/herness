@@ -27,7 +27,7 @@ await page.addInitScript(()=>{
    {name:'Private',protocol:'ssh',host:'private.example.test',user:'fixture',port:22,dir:'/',phone:false}
   ]
  }))}
- const h=window.host={peer,db,sent:[],commands:[],stops:[],remote:[],unexpected:[],saves:[],
+ const h=window.host={peer,db,sent:[],pty:[],commands:[],stops:[],remote:[],unexpected:[],saves:[],
   fire(type,data){h.lan.onmessage({type,from:peer.id,session:peer.session,data})},
   finish(code,output,reason=null){h.local.resolve({code,output,reason,duration:12});delete h.local}
  }
@@ -49,6 +49,17 @@ await page.addInitScript(()=>{
     if(r.op==='send'){h.sent.push(r.data);return {}}
     throw Error('unexpected '+r.op)
    }
+   case 'pty_open':
+    h.pty.push({cmd,...d})
+    return {id:crypto.randomUUID().replaceAll('-','')}
+   case 'pty_read':
+    h.pty.push({cmd,...d})
+    return {text:'\x1b[32mТест\r\n',next:15,done:false,more:false,exit:null,dropped:false}
+   case 'pty_write':
+   case 'pty_stop':
+   case 'pty_resize':
+    h.pty.push({cmd,...d})
+    return
    case 'workbench_run':{
     const {events,...input}=d
     h.commands.push(input)
@@ -90,7 +101,8 @@ try{
  await page.waitForFunction(()=>host.lan&&host.sent.some(m=>m.type==='hello'))
  await page.evaluate(()=>host.fire('up'))
  const grants=await page.evaluate(()=>host.sent.findLast(m=>m.type==='hello').projects)
- assert(grants[0].terminal&&grants[0].sshTerminal)
+ assert(grants[0].terminal&&grants[0].sshTerminal&&grants[0].pty)
+ assert(!grants[2].pty&&!grants[3].pty)
  assert(!grants[2].terminal&&!grants[2].sshTerminal)
  assert(!grants[3].terminal&&!grants[3].sshTerminal)
  for(const i of [2,3])assert.ok((await ask('termStart',command,i)).error)
@@ -127,6 +139,33 @@ try{
  assert.deepEqual(servers.map(s=>s.name),['Demo','Transfer'])
  assert(!JSON.stringify(servers).includes('sudo'))
  assert(servers[0].terminal&&!servers[1].terminal)
+ const size={cols:80,rows:24,confirmed:true}
+ for(const i of [2,3])assert.ok((await ask('ptyOpen',size,i)).error)
+ for(const q of [{...size,confirmed:false},{...size,cols:0},{...size,server:servers[1].id},{...size,server:'f'.repeat(32)}])
+  assert.ok((await ask('ptyOpen',q)).error)
+ const pty=(await ask('ptyOpen',size)).data.id
+ assert.ok((await ask('ptyOpen',size,0,true)).error)
+ const input={id:pty,seq:0,text:'PTY_FIXTURE\r'}
+ assert.ok((await ask('ptyWrite',input,1)).error)
+ assert.ok((await ask('ptyWrite',{...input,seq:2})).error)
+ assert.deepEqual((await ask('ptyWrite',input)).data,{ok:true,next:1})
+ assert.ok((await ask('ptyWrite',input)).error)
+ assert.ok((await ask('ptyWrite',{...input,seq:1,text:'Ю'.repeat(4097)})).error)
+ assert.equal((await ask('ptyWrite',{id:pty,seq:1,text:' \t\x03'})).data.next,2)
+ assert.equal((await ask('ptyResize',{id:pty,cols:110,rows:16})).data.ok,true)
+ assert.ok((await ask('ptyRead',{id:pty,offset:0},1)).error)
+ assert.equal((await ask('ptyRead',{id:pty,offset:0})).data.text,'\x1b[32mТест\r\n')
+ assert.ok((await ask('ptyStop',{id:pty},1)).error)
+ assert.equal((await ask('ptyStop',{id:pty})).data.ok,true)
+ assert.ok((await ask('ptyRead',{id:pty,offset:0})).error)
+ const shell=(await ask('ptyOpen',{...size,server:servers[0].id})).data.id
+ const ops=await page.evaluate(()=>host.pty)
+ assert.deepEqual(ops.map(o=>o.cmd),['pty_open','pty_write','pty_write','pty_resize','pty_read','pty_stop','pty_open'])
+ assert.equal(ops[0].profile,null)
+ assert.equal(ops[0].cwd,'/fixture/0')
+ assert.equal(ops[2].text,' \t\x03')
+ assert.deepEqual(ops.at(-1).profile,{name:'Demo',protocol:'ssh',host:'demo.example.test',user:'fixture',port:22,dir:'/srv'})
+ assert(ops.every(o=>o.grant.key===grants[0].key&&o.grant.session==='f'.repeat(32)&&o.grant.peer==='a'.repeat(64)))
  const remote={command:'REMOTE_FIXTURE',server:servers[0].id,confirmed:true}
  assert.ok((await ask('termStart',{...remote,server:servers[1].id})).error)
  assert.ok((await ask('termStart',remote,1)).error)
@@ -148,8 +187,10 @@ try{
  })
  assert.ok((await ask('termStart',remote)).error)
  assert.ok((await read(remoteId)).error)
+ assert.ok((await ask('ptyRead',{id:shell,offset:0})).error)
+ assert.equal(await page.evaluate(()=>host.pty.at(-1).cmd),'pty_stop')
  assert.equal(await page.evaluate(()=>host.remote.length),1)
- assert.equal(await page.evaluate(()=>host.saves.some(s=>/LOCAL_FIXTURE|REMOTE_FIXTURE|SSH_RESULT|Строка 1/.test(s))),false)
+ assert.equal(await page.evaluate(()=>host.saves.some(s=>/LOCAL_FIXTURE|REMOTE_FIXTURE|SSH_RESULT|PTY_FIXTURE|Строка 1/.test(s))),false)
  assert.deepEqual(await page.evaluate(()=>host.unexpected),[])
  assert.deepEqual(errors,[])
  console.log('Phone terminals: grant isolation, confirmations, live output, stop, SSH, profile changes and replay passed')

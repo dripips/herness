@@ -35,8 +35,12 @@ function deskEditor(){
 // The native file guard handles one operation at a time. Queue preview
 // resources with regular reads and writes, including quick-open navigation.
 let deskFileQueue=Promise.resolve()
-function deskFileAction(cwd,action){
- const work=deskFileQueue.then(()=>invoke('workbench_files',{cwd,action}))
+function deskFileAction(cwd,action,check){
+ const work=deskFileQueue.then(()=>{
+  // A phone grant can be revoked while a preview or another file is loading.
+  check?.()
+  return invoke('workbench_files',{cwd,action})
+ })
  deskFileQueue=work.catch(()=>{})
  return work
 }

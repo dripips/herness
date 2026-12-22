@@ -485,7 +485,7 @@ class Companion extends ChangeNotifier {
       'projects': [],
       'platform': Platform.isIOS ? 'iOS' : 'Android',
       'name': Platform.isIOS ? 'iPhone' : 'Телефон',
-      'version': '0.7.5',
+      'version': '0.7.7',
       'ready': true,
     });
   }
@@ -761,6 +761,9 @@ class Companion extends ChangeNotifier {
               'wsSave',
               'termStart',
               'termStop',
+              'ptyOpen',
+              'ptyWrite',
+              'ptyStop',
               'mediaUpload',
             }.contains(action)) {
           rethrow;

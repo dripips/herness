@@ -12,6 +12,7 @@ mod graph;
 mod link;
 mod notify;
 mod phone_access;
+mod pty;
 mod servers;
 mod sudo_store;
 // Unit tests substitute all OS input and capture with deterministic fakes.
@@ -835,6 +836,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .manage(Activity::default())
+        .manage(pty::Terminals::default())
         .manage(workbench::Shell::default())
         .manage(workbench::DraftGuard::default())
         .manage(codex::Prepared::default())
@@ -887,6 +889,11 @@ fn main() {
             workbench::workbench_files,
             workbench::workbench_run,
             workbench::workbench_stop,
+            pty::pty_open,
+            pty::pty_read,
+            pty::pty_write,
+            pty::pty_resize,
+            pty::pty_stop,
             changes::change_repos,
             changes::change_list,
             changes::change_file,
@@ -935,8 +942,9 @@ fn main() {
         ])
         .build(tauri::generate_context!())
         .expect("Не удалось запустить Herness")
-        .run(|_, event| {
+        .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
+                app.state::<pty::Terminals>().shutdown();
                 let _ = link::stop_lan();
             }
         });

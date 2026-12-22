@@ -423,10 +423,17 @@ class Relay {
   Future<void> send(String to, Map<String, dynamic> data) async {
     _connected();
     final body = _seal(to, data);
-    final receipt = await _post(address, _token, 'send', {
-      'to': to,
-      'body': body,
-    }, 4096);
+    final receipt = await _post(
+      address,
+      _token,
+      'send',
+      {'to': to, 'body': body},
+      4096,
+      transient:
+          data['type'] == 'desk' &&
+          data['action'] is String &&
+          (data['action'] as String).startsWith('pty'),
+    );
     if (!_sequence(receipt['seq'])) throw _noReceipt;
   }
 
@@ -467,8 +474,9 @@ class Relay {
     String token,
     String path,
     _Json data,
-    int limit,
-  ) async {
+    int limit, {
+    bool transient = false,
+  }) async {
     if (url != _poolOrigin) releaseHttp();
     _poolOrigin = url;
     final client = _pool ??= HttpClient()
@@ -484,6 +492,9 @@ class Relay {
       final req = connection = await client.postUrl(Uri.parse('$url/v1/$path'));
       req.followRedirects = false;
       req.headers.contentType = ContentType.json;
+      // PTY frames are only useful to an active session. Use the existing
+      // short-lived queue so idle reads don't accumulate for an hour.
+      if (transient) req.headers.set('X-Herness-Lifetime', 'presence');
       if (token.isNotEmpty) {
         req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
       }

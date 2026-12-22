@@ -40,6 +40,8 @@ async function control({op,pc=0,id='BS-001',text}){
  case 'workspace':
   await click(page,'scope')
   await page.check('[name=workspace]')
+  await page.check('[name=terminal]')
+  await page.check('[name=fullFiles]')
   await page.check('#link-lan')
   await click(page,'save-scope')
   await page.waitForFunction(()=>testbed.lanPort>0)
@@ -47,6 +49,7 @@ async function control({op,pc=0,id='BS-001',text}){
  case 'savedFile':
   return page.evaluate(()=>({text:testbed.demo,count:testbed.writes,lan:testbed.lanNotifications
    ?.filter(e=>e.type==='message'&&e.data.type==='desk').map(e=>e.data.action)}))
+ case 'transient':return {count:statistics.transient||0}
  case 'delta':
   await page.waitForFunction(key=>testbed.running.has(key),id)
   await page.evaluate(({id,text})=>{
@@ -98,7 +101,12 @@ const proxy=createServer(async(req,res)=>{
   assert.ok(['/v1/send','/v1/poll'].includes(req.url))
   if(!mobileOnline){res.writeHead(503);res.end();return}
   statistics[req.url.slice(4)]++
-  const upstream=await fetch(url+req.url,{method:'POST',headers:{Authorization:req.headers.authorization,'Content-Type':'application/json'},body,redirect:'error'})
+  const headers={Authorization:req.headers.authorization,'Content-Type':'application/json'}
+  if(req.headers['x-herness-lifetime']==='presence'){
+   statistics.transient=(statistics.transient||0)+1
+   headers['X-Herness-Lifetime']='presence'
+  }
+  const upstream=await fetch(url+req.url,{method:'POST',headers,body,redirect:'error'})
   const result=Buffer.from(await upstream.arrayBuffer())
   if(req.url==='/v1/send'&&dropNextReceipt){dropNextReceipt=false;res.writeHead(503);res.end();return}
   res.writeHead(upstream.status,{'Content-Type':'application/json'});res.end(result)

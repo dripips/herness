@@ -109,7 +109,7 @@ function linkPeerPage(peer){
  const grants=peer.grants.map(g=>option('link-remove:'+g.key,esc(folderFor(g.pid)?.name||'Недоступно')+' · '+accessLabels[g.access],
   'Отозвать доступ и остановить связанные запуски','shield-check',icon('x',15))+
   linkProgressConsent('link-progress:'+g.key,g.progress)+
-  (g.companion?'<p class="link-scope">Управление с телефона · чаты и действия'+(phoneScope(g,'full')?' · Полный доступ Codex':'')+(g.forge?' · Git'+(g.access==='project'?' и слияние':''):'')+(g.workspace?' · Файлы':'')+(g.servers?' · Серверы':'')+(linkConsoleGranted(g)?' · Терминал ПК':'')+(linkConsoleGranted(g,true)?' · Консоль SSH':'')+'</p>':'')).join('')
+  (g.companion?'<p class="link-scope">Управление с телефона · чаты и действия'+(phoneScope(g,'full')?' · Полный доступ Codex':'')+(g.forge?' · Git'+(g.access==='project'?' и слияние':''):'')+(g.workspace?' · Файлы':'')+(g.servers?' · Серверы':'')+(linkFullFiles(g)?' · Скрытые файлы и .env':'')+(linkConsoleGranted(g)?' · Терминал ПК':'')+(linkConsoleGranted(g,true)?' · Консоль SSH':'')+'</p>':'')).join('')
  return linkDesc(peer.name,[peer.platform,peer.version&&'Herness '+peer.version,lanHere(peer)?'Локальная сеть':peerHere(peer)?'В сети':'Последняя связь '+linkDate(peer.last),fingerprint(peer.id)].filter(Boolean).join(' · '),peerIcon(peer))+
  (phonePeer(peer)?option('link-scope','Проекты и права','Доступно '+peer.grants.filter(g=>g.companion&&folderFor(g.pid)).length+' из '+db.projects.length+' · Файлы, серверы и локальная сеть','folder-tree'):
   `<div class="link-label">На другом компьютере</div>`+(projects||paragraph('На втором компьютере выбери этот компьютер и нажми «Разрешить проект».')))+
@@ -126,29 +126,82 @@ function linkScopePage(peer){
  const rows=db.projects.map((p,i)=>{
   const g=peer.grants.find(x=>x.pid===p.id&&x.companion)
   return `<div class="scope-row" data-folder="${esc(p.id)}">
-   <div><strong>${esc(p.name)}</strong><small title="${esc(p.cwd)}">${esc(p.cwd)}</small></div>
+   <div class="scope-folder"><strong>${esc(p.name)}</strong><small title="${esc(p.cwd)}">${esc(p.cwd)}</small></div>
    ${linkSelect('scope-access-'+i,[['','Нет доступа'],['read','Чтение'],['project','Запись']],g?.access||'')}
+   <button type="button" class="scope-full" data-scope="full" aria-label="Полный доступ · ${esc(p.name)}">${icon('shield-check',15)}Полный доступ</button>
    <div class="scope-perms">${[
     ['workspace','Файлы'],['servers','Серверы'],['forge','Git'],
+    ['fullFiles','Скрытые файлы и .env',linkFullFiles(g)],
     ['terminal','Терминал ПК',linkConsoleGranted(g)],['sshTerminal','Консоль SSH',linkConsoleGranted(g,true)],
     ['fullAccess','Полный доступ Codex',phoneScope(g,'full')]
    ].map(([key,title,checked=g?.[key]===true])=>
     `<label><input type="checkbox" name="${key}" ${checked?'checked':''} ${g?'':'disabled'}>${title}</label>`).join('')}</div>
   </div>`
  }).join('')
- return linkDesc('Проекты и права',peer.name+' · '+deviceName(),'smartphone')+
+ return '<section id="scope-settings">'+linkDesc('Проекты и права',peer.name+' · '+deviceName(),'smartphone')+
  `<label class="check link-consent"><input type="checkbox" id="link-lan" ${peer.lan?'checked':''}><span>Локальная сеть
  <small>Подключаться напрямую в одной сети. При потере связи телефон вернётся к Relay.</small></span></label>
  <div class="scope-toolbar"><strong id="scope-count"></strong>${linkNav('all','Все проекты','check-check')}</div>
  <div class="scope-list">${rows||paragraph('Сначала открой проект на компьютере.')}</div>`+
- paragraph('Терминал и полный доступ дают права за пределами проекта. Включай их только для доверенного телефона.')+
+ '<small class="scope-warning">Терминал и полный доступ позволяют менять файлы вне проекта. Включай их только для доверенного телефона.</small>'+
  '<details class="scope-help"><summary>Как работают разрешения</summary>'+
  paragraph('«Все проекты» добавляет текущие папки для чтения. Новые папки подключаются отдельно.')+
+ paragraph('Чтобы открыть скрытые файлы и .env в проекте или на серверах SSH и SFTP, выбери «Запись» и отметь «Файлы» или «Серверы». Закрытые ключи, хранилища паролей и служебные папки остаются недоступны в редакторе.')+
  paragraph('«Терминал ПК» разрешает команды от твоего имени на компьютере. «Консоль SSH» доступна при выборе «Серверы» и запускает команды на разрешённых SSH-профилях с правами их пользователей. Обе консоли требуют «Запись».')+
  paragraph('«Полный доступ Codex» разрешает запускать команды вне папки проекта с правами твоего пользователя и доступом к сети. Выбери «Запись» и включи его только для доверенного телефона. Каждый такой запуск подтверждается на телефоне.')+
  paragraph('«Файлы» открывает папку проекта, «Серверы» — профили, видимые на телефоне, включая явно разрешённые подключения root, «Git» — изменения и запросы на слияние. При выборе «Запись» можно менять файлы и подтверждать слияние в отмеченных разделах. Смена уровня доступа остановит связанные запуски.')+
- '</details>'+actions('link-save-scope','Сохранить','link-back','Отмена')
+ '</details>'+actions('link-save-scope','Сохранить','link-back','Отмена')+'</section>'+
+ `<section id="scope-confirm" role="group" aria-labelledby="scope-confirm-title" hidden>
+  <h3 id="scope-confirm-title">Включить полный доступ?</h3>
+  ${linkDesc(peer.name,'Телефон · '+fingerprint(peer.id),'smartphone')}
+  <div class="scope-target"><strong></strong><small></small></div>
+  <strong>Возможности телефона</strong>
+  <ul>
+   <li>Читать и менять файлы проекта и разрешённых серверов, включая скрытые файлы и значения в .env.</li>
+   <li>Открывать терминал компьютера и консоль SSH, запускать Codex с полным доступом.</li>
+   <li>Управлять задачами, просматривать изменения и принимать запросы на слияние.</li>
+  </ul>
+  <div class="link-caution">${icon('shield-alert',19)}<span>Команды могут менять и удалять файлы за пределами проекта. Доверяй этот доступ только своему телефону.</span></div>
+  <small>Права вступят в силу после сохранения настроек.</small>
+  <div class="end"><button type="button" class="plain" data-scope="cancel">Отмена</button>
+   <button type="button" class="primary" data-scope="confirm">Выбрать все права</button></div>
+ </section>`
 }
+function scopeConfirmation(button){
+ const settings=$('#scope-settings'),prompt=$('#scope-confirm')
+ if(!settings||!prompt||linkView.screen!=='scope'||linkActing)return
+ if(button.dataset.scope==='full'){
+  const row=button.closest('.scope-row')
+  if(!row||!prompt.hidden)return
+  row.dataset.pending='true'
+  prompt.querySelector('.scope-target strong').textContent=row.querySelector('strong').textContent
+  prompt.querySelector('.scope-target small').textContent=row.querySelector('small').textContent
+  settings.hidden=true;prompt.hidden=false;modal.scrollTop=0
+  prompt.querySelector('[data-scope=cancel]').focus()
+  return
+ }
+ const row=settings.querySelector('.scope-row[data-pending]')
+ if(!row||prompt.hidden)return
+ delete row.dataset.pending
+ const apply=button.dataset.scope==='confirm'
+ if(apply){
+  row.querySelector('select').value='project'
+  for(const field of row.querySelectorAll('input'))field.checked=true
+ }
+ prompt.hidden=true;settings.hidden=false
+ updateScope()
+ const next=row.querySelector(apply?'select':'.scope-full')
+ next.focus({preventScroll:true})
+ row.scrollIntoView({block:'nearest'})
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('#link-panel button[data-scope]')
+ if(button&&e.isTrusted)scopeConfirmation(button)
+})
+modal.addEventListener('cancel',e=>{
+ const cancel=$('#scope-confirm:not([hidden]) [data-scope=cancel]')
+ if(cancel){e.preventDefault();scopeConfirmation(cancel)}
+})
 function updateScope(){
  const rows=document.querySelectorAll('#link-panel .scope-row')
  let count=0
@@ -156,16 +209,18 @@ function updateScope(){
   const select=row.querySelector('select')
   select.setAttribute('aria-label','Права · '+row.querySelector('strong').textContent)
   if(select.value)count++
-  const servers=row.querySelector('[name=servers]').checked
+  const servers=row.querySelector('[name=servers]').checked,workspace=row.querySelector('[name=workspace]').checked
   for(const field of row.querySelectorAll('input')){
-   const write=['terminal','sshTerminal','fullAccess'].includes(field.name)
-   field.disabled=!select.value||write&&select.value!=='project'||field.name==='sshTerminal'&&!servers
+   const write=['terminal','sshTerminal','fullAccess','fullFiles'].includes(field.name)
+   field.disabled=!select.value||write&&select.value!=='project'||field.name==='sshTerminal'&&!servers||
+    field.name==='fullFiles'&&!servers&&!workspace
    if(field.disabled&&write)field.checked=false
   }
+  row.querySelector('.scope-full').disabled=select.value==='project'&&!row.querySelector('input:not(:checked)')
  }
  $('#scope-count').textContent='Выбрано '+count+' из '+rows.length
 }
-document.addEventListener('change',e=>{if(e.target.matches('#link-panel .scope-row :is(select,[name=servers])'))updateScope()})
+document.addEventListener('change',e=>{if(e.target.matches('#link-panel .scope-row :is(select,input)'))updateScope()})
 async function saveScope(peer){
  if(!trusted(peer)||peer.pairing||!phonePeer(peer))throw Error('Проверь подключение телефона.')
  const previous=peer.grants,lan=peer.lan,next=[...previous]
@@ -179,8 +234,9 @@ async function saveScope(peer){
   }
   if(!linkAccess(access))throw Error('Проверь уровень доступа.')
   const opts=Object.fromEntries(Array.from(row.querySelectorAll('input'),field=>[field.name,!field.disabled&&field.checked]))
-  if((opts.fullAccess||opts.terminal||opts.sshTerminal)&&access!=='project')throw Error('Для консоли и полного доступа Codex выбери «Запись».')
+  if((opts.fullAccess||opts.terminal||opts.sshTerminal||opts.fullFiles)&&access!=='project')throw Error('Для дополнительных прав выбери «Запись».')
   if(opts.sshTerminal&&!opts.servers)throw Error('Для консоли SSH выбери «Серверы».')
+  if(opts.fullFiles&&!opts.workspace&&!opts.servers)throw Error('Для скрытых файлов выбери «Файлы» или «Серверы».')
   if(old?.companion&&old.access===access&&Object.entries(opts).every(([k,v])=>!!old[k]===v))continue
   const key=old?.companion&&old.access===access?old.key:linkNonce()
   const grant={pid,key,access,progress:!!old?.progress,companion:true,...opts}

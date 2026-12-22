@@ -353,6 +353,19 @@ void main() {
     final file = await call(0, 'wsRead', {'path': 'demo.md'});
     expect(file['text'], 'До изменения');
     expect(file['writable'], true);
+    expect(client.grant(pcs[0], keys[0])?['fullFiles'], true);
+    final config = await call(0, 'wsRead', {'path': '.env'});
+    expect(config['sensitive'], true);
+    expect(config['text'], 'MODE=demo');
+    expect(client.grant(pcs[0], keys[0])?['pty'], true);
+    final shell = await call(0, 'ptyOpen', {
+      'confirmed': true,
+      'cols': 80,
+      'rows': 24,
+    });
+    final shellId = shell['id'];
+    final input = {'id': shellId, 'seq': 0, 'text': 'Привет\t'};
+    expect((await call(0, 'ptyWrite', input))['next'], 1);
     await server('wake', 0);
     await server('online');
     await client.setSearchLan(false);
@@ -369,7 +382,14 @@ void main() {
     final disk = await server('savedFile');
     expect(disk['text'], 'После изменения');
     expect(disk['count'], 1);
-    expect(disk['lan'], ['wsRead']);
+    expect(disk['lan'], ['wsRead', 'wsRead', 'ptyOpen', 'ptyWrite']);
+    await expectLater(call(0, 'ptyWrite', input), throwsA(isA<String>()));
+    final output = await call(0, 'ptyRead', {'id': shellId, 'offset': 0});
+    expect(output['text'], 'Привет\t');
+    expect(output['next'], 13);
+    expect((await call(0, 'ptyStop', {'id': shellId}))['ok'], true);
+    expect((await server('transient'))['count'], greaterThanOrEqualTo(3));
+    debugPrint('PTY + hidden file across LAN → Relay, duplicate input refused');
     debugPrint(
       'Flutter → desktop file access with no Relay → save via restored Relay, once',
     );

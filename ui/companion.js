@@ -134,6 +134,7 @@ function revokePhone(peer,key,fullOnly=false){
 }
 async function phoneAction(p,g,peer,m,valid){
  const params=m.params||{},action=m.action
+ if(['ptyOpen','ptyRead','ptyWrite','ptyResize','ptyStop'].includes(action))return companionPty(p,g,peer,m,valid)
  if(['termStart','termRead','termStop'].includes(action))return companionTerminal(p,g,peer,m,valid)
  if(['wsServers','wsList','wsRead','wsSave'].includes(action))return companionWorkspace(p,g,peer,m,valid)
  if(['repos','files','diff','pulls','merge'].includes(action)){
@@ -238,7 +239,7 @@ async function companionRequest(peer,m){
  try{
   // Write an intent before taking any action. Network retries cannot spend quota
   // twice, submit an answer twice, or approve another revision after a restart.
-  if(['send','answer','stop','merge','wsSave','termStart','termStop'].includes(m.action)){
+  if(['send','answer','stop','merge','wsSave','termStart','termStop','ptyOpen'].includes(m.action)){
    peer.intents=(peer.intents||[]).filter(s=>linkFresh(s.at,120000))
    if(peer.intents.some(s=>s.id===m.request))throw Error('Запрос уже получен. Обнови чат для проверки результата.')
    if(peer.intents.length>=80)throw Error('Слишком много запросов. Подожди минуту.')

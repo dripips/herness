@@ -3,14 +3,17 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:xterm/xterm.dart' as x;
 
 import 'client.dart';
 import 'snapshots.dart';
 import 'theme.dart';
 
-/// Runs one command per invocation on a paired host. No command, output or
-/// confirmation survives closing this page. Reconnection only resumes reads.
-class TerminalPage extends StatefulWidget {
+part 'interactive_terminal.dart';
+
+/// The desktop advertises PTY support per project. Older versions keep their
+/// one-command console, without attempting an interactive connection.
+class TerminalPage extends StatelessWidget {
   const TerminalPage({
     super.key,
     required this.client,
@@ -23,40 +26,33 @@ class TerminalPage extends StatefulWidget {
   final Json? server;
 
   @override
-  State<TerminalPage> createState() => _TerminalState();
+  Widget build(BuildContext context) =>
+      client.grant(device, projectKey)?['pty'] == true
+      ? _InteractiveScreen(this)
+      : _CommandScreen(this);
 }
 
-class _TerminalState extends State<TerminalPage> {
-  static const _background = Color(0xff111917);
-  static const _accent = Color(0xff78e8ba);
-  static const _mono = TextStyle(
-    color: Color(0xffe6f4ee),
-    fontFamily: 'monospace',
-    fontSize: 14,
-    height: 1.4,
-  );
+abstract class _TerminalScreen extends StatefulWidget {
+  const _TerminalScreen(this.page);
+  final TerminalPage page;
+}
 
-  final editor = TextEditingController();
-  final scroll = ScrollController();
-  final history = <String>[];
-  final output = <String>[];
+class _CommandScreen extends _TerminalScreen {
+  const _CommandScreen(super.page);
+  @override
+  State<_TerminalScreen> createState() => _TerminalState();
+}
+
+abstract class _TerminalHost extends State<_TerminalScreen> {
+  TerminalPage get page => widget.page;
   late final ProjectMemory memory;
-  Timer? timer;
-  String? session;
-  String command = '', error = '', status = '';
-  int offset = 0, received = 0;
-  bool revoked = false,
-      confirmed = false,
-      starting = false,
-      stopping = false,
-      reading = false;
-  Companion get client => widget.client;
-  Json? get server => widget.server;
-  Json? get grant => client.grant(widget.device, widget.projectKey);
+  bool revoked = false;
+  Companion get client => page.client;
+  Json? get server => page.server;
+  Json? get grant => client.grant(page.device, page.projectKey);
   bool get remote => server != null;
   bool get root => server?['root'] == true;
-  bool get online => !revoked && client.online(widget.device);
-  bool get busy => starting || session != null;
+  bool get online => !revoked && client.online(page.device);
   bool get allowed =>
       !revoked &&
       memory.allowed(client) &&
@@ -70,25 +66,67 @@ class _TerminalState extends State<TerminalPage> {
           : (grant?['terminal'] == true));
   String get target => remote
       ? '${root ? "root@" : ""}${server!["host"]}:${server!["port"]}'
-      : '${word(client.peer(widget.device)?["name"])} · ${word(grant?["name"])}';
+      : '${word(client.peer(page.device)?["name"])} · ${word(grant?["name"])}';
 
   @override
   void initState() {
     super.initState();
-    memory = ProjectMemory.open(client, widget.device, widget.projectKey);
+    memory = ProjectMemory.open(client, page.device, page.projectKey);
     revoked = !allowed;
     client.addListener(_changed);
   }
 
+  void _changed();
+
+  @override
+  void dispose() {
+    client.removeListener(_changed);
+    super.dispose();
+  }
+
+  Future<Json> _call(String action, Json params) async {
+    if (!mounted || !online || !allowed) throw 'Проверь связь с компьютером.';
+    final result = await client.call(
+      page.device,
+      page.projectKey,
+      action,
+      params,
+    );
+    if (!mounted || !allowed) throw 'Доступ отозван на компьютере.';
+    return result;
+  }
+}
+
+class _TerminalState extends _TerminalHost {
+  static const _background = Color(0xff111917);
+  static const _accent = Color(0xff78e8ba);
+  static const _mono = TextStyle(
+    color: Color(0xffe6f4ee),
+    fontFamily: 'monospace',
+    fontSize: 14,
+    height: 1.4,
+  );
+
+  final editor = TextEditingController();
+  final scroll = ScrollController();
+  final history = <String>[];
+  final output = <String>[];
+  Timer? timer;
+  String? session;
+  String command = '', error = '', status = '';
+  int offset = 0, received = 0;
+  bool confirmed = false, starting = false, stopping = false, reading = false;
+  bool get busy => starting || session != null;
+
   @override
   void dispose() {
     timer?.cancel();
-    client.removeListener(_changed);
     editor.dispose();
     scroll.dispose();
     super.dispose();
   }
 
+  @override
   void _changed() {
     if (!allowed) {
       revoked = true;
@@ -106,18 +144,6 @@ class _TerminalState extends State<TerminalPage> {
       unawaited(_read());
     }
     setState(() {});
-  }
-
-  Future<Json> _call(String action, Json params) async {
-    if (!mounted || !online || !allowed) throw 'Проверь связь с компьютером.';
-    final result = await client.call(
-      widget.device,
-      widget.projectKey,
-      action,
-      params,
-    );
-    if (!mounted || !allowed) throw 'Доступ отозван на компьютере.';
-    return result;
   }
 
   Future<bool> _confirm(String value) async =>

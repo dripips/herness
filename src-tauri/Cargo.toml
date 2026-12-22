@@ -1,6 +1,6 @@
 [package]
 name = "herness"
-version = "0.7.6"
+version = "0.7.7"
 description = "Local desktop workspace for Codex"
 license = "GPL-3.0-only"
 repository = "https://github.com/dripips/herness"
@@ -13,6 +13,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 base64 = "0.22"
+portable-pty = "0.9"
 crypto_box = "0.9.1"
 x25519-dalek = { version = "2", features = ["static_secrets"] }
 ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "platform-verifier"] }

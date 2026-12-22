@@ -57,9 +57,11 @@ class _Scope {
     : session = word(page.client.peer(page.device)?['session']),
       origin = page.client.address,
       login = page.client.relay.loginName {
+    fullFiles = grant?['fullFiles'] == true;
     check();
   }
 
+  late final bool fullFiles;
   final WorkspacePage page;
   final String session, origin, login;
   Companion get client => page.client;
@@ -76,6 +78,7 @@ class _Scope {
         (client.signInRequired && !client.local(page.device)) ||
         peer == null ||
         word(peer['session']) != session ||
+        (fullFiles && (!writes || grant?['fullFiles'] != true)) ||
         grant?[page.servers ? 'servers' : 'workspace'] != true) {
       revoked = true;
     }
@@ -575,6 +578,8 @@ class _EditorState extends State<_Editor> {
   String version = '', initial = '', eol = '', error = '';
   bool writable = false, loading = false, saving = false, saved = false;
   bool confirming = false;
+  bool sensitive = false, obscured = false;
+  late final AppLifecycleListener lifecycle;
 
   _Scope get scope => widget.scope;
   Json? get server => widget.server;
@@ -605,11 +610,19 @@ class _EditorState extends State<_Editor> {
   @override
   void initState() {
     super.initState();
+    lifecycle = AppLifecycleListener(
+      onStateChange: (state) {
+        if (mounted && scope.fullFiles) {
+          setState(() => obscured = state != AppLifecycleState.resumed);
+        }
+      },
+    );
     _read();
   }
 
   @override
   void dispose() {
+    lifecycle.dispose();
     focus.dispose();
     undo.dispose();
     text.dispose();
@@ -700,6 +713,10 @@ class _EditorState extends State<_Editor> {
       if (!mounted) return;
       if (result['text'] is! String || word(result['version']).isEmpty) {
         throw 'Не удалось прочитать файл.';
+      }
+      sensitive = result['sensitive'] == true;
+      if (sensitive && !scope.fullFiles) {
+        throw 'Открой проект заново после изменения прав.';
       }
       version = word(result['version']);
       eol = word(result['eol']);
@@ -826,6 +843,9 @@ class _EditorState extends State<_Editor> {
 
   @override
   Widget build(BuildContext context) => scope.guard(() {
+    if (sensitive && obscured) {
+      return const Scaffold(body: Center(child: Icon(Icons.lock_outline)));
+    }
     final limit = sizeWarning;
     final problem = !scope.online
         ? 'Связь прервана. Сохранение временно недоступно.'
@@ -845,7 +865,20 @@ class _EditorState extends State<_Editor> {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _line(filename, Hn.subtitle),
+              Row(
+                children: [
+                  if (sensitive)
+                    const Padding(
+                      padding: EdgeInsets.only(right: 4),
+                      child: Icon(
+                        Icons.lock_outline,
+                        size: 15,
+                        semanticLabel: 'Скрытый файл',
+                      ),
+                    ),
+                  Expanded(child: _line(filename, Hn.subtitle)),
+                ],
+              ),
               _line(
                 server == null ? scope.title : _serverName(server!),
                 Hn.label,
@@ -905,6 +938,7 @@ class _EditorState extends State<_Editor> {
                     autocorrect: false,
                     enableSuggestions: false,
                     enableIMEPersonalizedLearning: false,
+                    autofillHints: null,
                     smartDashesType: SmartDashesType.disabled,
                     smartQuotesType: SmartQuotesType.disabled,
                     keyboardType: TextInputType.multiline,

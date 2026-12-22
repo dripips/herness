@@ -2,7 +2,7 @@
 
 **Рабочее пространство для Codex CLI на macOS и Windows.** Веди несколько проектов параллельно, переключайся между прямым чатом и командой агентов, проверяй правки и продолжай работу с телефона.
 
-[Скачать 0.7.6](https://github.com/dripips/herness/releases/tag/v0.7.6) · [Сборка и участие](CONTRIBUTING.md) · [Подключить телефон](DEVICES.md#телефон) · [Планы](ROADMAP.md) · [GPL-3.0](LICENSE)
+[Скачать 0.7.7](https://github.com/dripips/herness/releases/tag/v0.7.7) · [Сборка и участие](CONTRIBUTING.md) · [Подключить телефон](DEVICES.md#телефон) · [Планы](ROADMAP.md) · [GPL-3.0](LICENSE)
 
 ![Редактор Herness с проводником, открытыми файлами и терминалом](validation/0.7.2/workspace.png)
 
@@ -10,27 +10,27 @@
 
 | Платформа | Файл |
 | --- | --- |
-| macOS · Apple Silicon | [Приложение в ZIP](https://github.com/dripips/herness/releases/download/v0.7.6/Herness-macOS-Apple-Silicon.zip) |
-| Windows x64 | [Установщик](https://github.com/dripips/herness/releases/download/v0.7.6/Herness_0.7.6_x64-setup.exe) · [Портативная версия](https://github.com/dripips/herness/releases/download/v0.7.6/Herness-Windows-x64.zip) |
-| iOS · Flutter 0.7.5 | [Исходники](https://github.com/dripips/herness/releases/download/v0.7.6/Herness-Flutter-source.zip) · [Установка через Xcode](mobile/README.md) |
-| Herness Relay · Node.js 24 | [Архив сервера](https://github.com/dripips/herness/releases/download/v0.7.6/Herness-relay.zip) · [Инструкция](relay/README.md) |
+| macOS · Apple Silicon | [Приложение в ZIP](https://github.com/dripips/herness/releases/download/v0.7.7/Herness-macOS-Apple-Silicon.zip) |
+| Windows x64 | [Установщик](https://github.com/dripips/herness/releases/download/v0.7.7/Herness_0.7.7_x64-setup.exe) · [Портативная версия](https://github.com/dripips/herness/releases/download/v0.7.7/Herness-Windows-x64.zip) |
+| iOS · Flutter 0.7.7 | [Исходники](https://github.com/dripips/herness/releases/download/v0.7.7/Herness-Flutter-source.zip) · [Установка через Xcode](mobile/README.md) |
+| Herness Relay · Node.js 24 | [Архив сервера](https://github.com/dripips/herness/releases/download/v0.7.7/Herness-relay.zip) · [Инструкция](relay/README.md) |
 
-Текущий выпуск — бета. [Контрольные суммы SHA-256](https://github.com/dripips/herness/releases/download/v0.7.6/SHA256SUMS.txt) опубликованы вместе со сборками. Для работы с агентами установи Codex CLI отдельно. Для работы за одним компьютером Relay не нужен.
+Текущий выпуск — бета. [Контрольные суммы SHA-256](https://github.com/dripips/herness/releases/download/v0.7.7/SHA256SUMS.txt) опубликованы вместе со сборками. Для работы с агентами установи Codex CLI отдельно. Для работы за одним компьютером Relay не нужен.
 
 ## Возможности
 
 - [Память проекта](MEMORY.md) связывает задачи, решения и файлы из разных чатов. Встроенный Graphify строит граф локально.
 - [Редактор и терминал](WORKSPACE.md) открывают исходники, Markdown и статические HTML-страницы. В SSH и SFTP можно сохранить профиль `root`. Для каждого подключения можно разрешить видимость на телефоне. Для SSH отдельно настраивается sudo.
 - [Git и проверка правок](#изменения-и-mr) позволяют просматривать diff и работать с запросами на слияние в GitHub и GitLab.
-- [Мобильный клиент](mobile/README.md) подключается к работающему компьютеру напрямую в локальной сети или через свой Relay. В чат можно прикрепить фото и документы, посмотреть изображение, задать модель и глубину, поставить сообщение в очередь и ответить на вопрос. [Разрешения телефона](DEVICES.md#файлы-и-серверы) отдельно открывают файлы, Git, полный доступ Codex, терминал компьютера и консоль SSH.
+- [Мобильный клиент](mobile/README.md) подключается к работающему компьютеру напрямую в локальной сети или через свой Relay. В чат можно прикрепить фото и документы, посмотреть изображение, задать модель и глубину, поставить сообщение в очередь и ответить на вопрос. [Разрешения телефона](DEVICES.md#файлы-и-серверы) отдельно открывают файлы, Git, полный доступ Codex, интерактивный терминал компьютера и SSH. Для доверенного устройства можно включить редактирование `.env`.
 
 [Снимки интерфейса](validation/0.7.3/README.md) · [Результаты проверки профилей](validation/0.7.4/README.md) · [Макет компьютера](Herness.html) · [Макет телефона](Herness-phone.html)
 
 ## Первый запуск
 
 - При обновлении дождись окончания активных задач, полностью закрой старую версию и сохрани резервную копию [каталога данных](MEMORY.md#хранение-и-приватность). Версии Herness используют общую локальную базу. Одновременная работа с ней может привести к потере данных.
-- На Mac с Apple Silicon распакуй ZIP и открой `Herness.app`. После локальной упаковки приложение доступно в `releases/Latest/Herness.app`. Проверь номер 0.7.6 рядом с логотипом в боковом меню. Для поиска по смыслу нужна macOS 14 или новее. Приложение собрано локально с подписью ad hoc, без нотариального заверения Apple.
-- На Windows рекомендован установщик `Herness_0.7.6_x64-setup.exe`. Также доступен архив `Herness-Windows-x64.zip`. Установщик без подписи издателя. Сборки созданы на Mac, запуск на ПК пока не проверен. [Инструкция для Windows](WINDOWS.md).
+- На Mac с Apple Silicon распакуй ZIP и открой `Herness.app`. После локальной упаковки приложение доступно в `releases/Latest/Herness.app`. Проверь номер 0.7.7 рядом с логотипом в боковом меню. Для поиска по смыслу нужна macOS 14 или новее. Приложение собрано локально с подписью ad hoc, без нотариального заверения Apple.
+- На Windows рекомендован установщик `Herness_0.7.7_x64-setup.exe`. Также доступен архив `Herness-Windows-x64.zip`. Установщик без подписи издателя. Сборки созданы на Mac, запуск на ПК пока не проверен. [Инструкция для Windows](WINDOWS.md).
 - Для выполнения задач на компьютере нужен [Codex CLI](https://learn.chatgpt.com/docs/cli) с входом через ChatGPT. Проверь `codex login status`. Если CLI ещё не авторизован, запусти `codex login`. При необходимости задай полный путь к исполняемому файлу в переменной `HERNESS_CODEX`. На Mac проверен Codex CLI 0.179.0.
 - Нажми «Выбрать папку» и открой локальный репозиторий. Перед первым запросом выбери режим «Только чтение», если хочешь начать с разбора кода. Запросы к моделям расходуют лимит подписки.
 

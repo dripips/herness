@@ -520,7 +520,11 @@ pub fn call(dir: &Path, req: Value) -> Result<Value> {
                 "/v1/send",
                 json!({"to":to,"body":body}),
                 4096,
-                req["data"]["type"] == "hello",
+                req["data"]["type"] == "hello"
+                    || req["data"]["type"] == "deskResult"
+                        && req["data"]["action"]
+                            .as_str()
+                            .is_some_and(|s| s.starts_with("pty")),
             )?;
             if !(1..=MAX_SEQ).contains(&receipt.seq) {
                 return Err(PROTOCOL.into());

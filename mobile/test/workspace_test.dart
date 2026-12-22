@@ -80,6 +80,8 @@ class _Peer extends Companion {
                 ]
               : params['offset'] == 0
               ? [
+                  if (folder['fullFiles'] == true)
+                    {'name': '.env', 'dir': false},
                   {'name': 'src', 'dir': true},
                   {'name': 'notes.txt', 'dir': null},
                 ]
@@ -91,6 +93,7 @@ class _Peer extends Companion {
         };
       case 'wsRead':
         return {
+          if (params['path'] == '.env') 'sensitive': true,
           'text': fixture,
           'version': 'v1',
           'writable': true,
@@ -114,12 +117,14 @@ Future<_Peer> _start(
   WidgetTester t, {
   bool servers = false,
   bool files = true,
+  bool fullFiles = false,
 }) async {
   t.view.physicalSize = const Size(320, 640);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.resetPhysicalSize);
   addTearDown(t.view.resetDevicePixelRatio);
   final peer = _Peer();
+  peer.folder['fullFiles'] = fullFiles;
   peer.change(files: files);
   addTearDown(peer.dispose);
   await t.pumpWidget(
@@ -154,6 +159,29 @@ Future<void> _back(WidgetTester t) async {
 }
 
 void main() {
+  testWidgets('Hidden file edit, background cover and revoked permission', (
+    t,
+  ) async {
+    final peer = await _start(t, fullFiles: true);
+    await _tap(t, find.text('.env'));
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+    await _edit(t, 'MODE=demo');
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await t.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(find.text('MODE=demo'), findsOneWidget);
+    await _tap(t, find.byTooltip('Сохранить'));
+    expect(peer.requests.last.params['path'], '.env');
+    expect(peer.requests.last.params['text'], 'MODE=demo');
+    peer.folder.remove('fullFiles');
+    peer.change();
+    await t.pumpAndSettle();
+    expect(find.text('MODE=demo'), findsNothing);
+    expect(find.text('Доступ отозван на компьютере.'), findsOneWidget);
+  });
+
   testWidgets(
     'Pages, filters, opens folders, sends a versioned save and defends dirty edits',
     (t) async {

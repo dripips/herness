@@ -17,9 +17,11 @@ function closePhoneTerminal(j){
  if(!j.done&&!j.profile)invoke('workbench_stop',{id:j.nativeId}).catch(()=>{})
 }
 function releasePhoneTerminals(peer,key){
+ for(const j of phonePtys.values())if(j.peer===peer&&(!key||j.g.key===key))closePhonePty(j)
  for(const j of phoneCommands.values())if(j.peer===peer&&(!key||j.g.key===key))closePhoneTerminal(j)
 }
 function trimPhoneTerminals(){
+ for(const j of phonePtys.values())if(!terminalCurrent(j)||!linkFresh(j.at,120000))closePhonePty(j)
  for(const j of phoneCommands.values())if(!terminalCurrent(j)||!linkFresh(j.at,120000))closePhoneTerminal(j)
 }
 setInterval(trimPhoneTerminals,5000)
@@ -88,4 +90,69 @@ async function companionTerminal(p,g,peer,m,valid){
  const text=j.text.slice(offset,offset+12000).replace(/[\uD800-\uDBFF]$/,'')
  const next=offset+text.length,done=j.done&&next===j.text.length
  return {text,next,done,exit:done?j.exit:null,...(done&&j.error?{error:j.error}:{})}
+}
+
+// A PTY belongs to the exact device session, project grant and SSH binding.
+// Persist only the opening request ID. Input and output never enter the DB.
+const phonePtys=new Map()
+function closePhonePty(j){
+ if(!phonePtys.delete(j.id))return
+ return invoke('pty_stop',{id:j.id,grant:j.grant}).catch(()=>{})
+}
+function phoneDimensions({cols,rows}){
+ if(!Number.isInteger(cols)||cols<10||cols>500||!Number.isInteger(rows)||rows<3||rows>200)
+  throw Error('Проверь размер терминала.')
+ return {cols,rows}
+}
+async function companionPty(p,g,peer,m,valid){
+ const q=m.params
+ if(!q||!valid())throw Error(termDenied)
+ trimPhoneTerminals()
+ if(m.action==='ptyOpen'){
+  const profile=q.server==null?null:phoneDesks.get(g)?.profiles.get(q.server)
+  if(q.confirmed!==true||computerRun()||!phoneShellAllowed(g,profile)||
+     q.server!=null&&(!linkKey(q.server)||!profile||!p.servers?.includes(profile)))throw Error(termDenied)
+  const grant={peer:peer.id,session:peer.session,key:g.key}
+  const j={g,peer,grant,p,cwd:p.cwd,server:q.server,profile,session:peer.session,seq:0,at:linkNow(),
+   binding:profile?JSON.stringify([profile.user,profile.host,profile.port]):''}
+  const target=profile&&phoneServerProfile(profile)
+  if(target)delete target.agents
+  const {id}=await invoke('pty_open',{cwd:j.cwd,grant,profile:target,...phoneDimensions(q)})
+  if(!linkKey(id))throw Error(termDenied)
+  j.id=id
+  phonePtys.set(id,j)
+  if(!valid()||!terminalCurrent(j)){await closePhonePty(j);throw Error(termDenied)}
+  notice('Терминал с телефона · '+peer.name+' · '+(profile?profile.name:p.name))
+  return {id}
+ }
+ const j=linkKey(q.id)&&phonePtys.get(q.id)
+ if(!j||j.g!==g||j.peer!==peer||!terminalCurrent(j))throw Error(termDenied)
+ const ref={id:j.id,grant:j.grant}
+ if(m.action==='ptyStop'){
+  await closePhonePty(j)
+  return {ok:true}
+ }
+ if(m.action==='ptyResize'){
+  await invoke('pty_resize',{...ref,...phoneDimensions(q)})
+  return {ok:true}
+ }
+ if(m.action==='ptyWrite'){
+  // An old packet (including a retry after a lost receipt) cannot type twice.
+  if(!Number.isSafeInteger(q.seq)||q.seq!==j.seq||j.writing||
+     typeof q.text!=='string'||!q.text.length||new TextEncoder().encode(q.text).length>8192)
+   throw Error('Порядок ввода нарушен. Проверь терминал перед продолжением.')
+  j.writing=true
+  try{
+   await invoke('pty_write',{...ref,text:q.text})
+   return {ok:true,next:++j.seq}
+  }finally{j.writing=false}
+ }
+ if(m.action!=='ptyRead'||!Number.isSafeInteger(q.offset)||q.offset<0||j.reading)throw Error(termDenied)
+ j.reading=true
+ try{
+  const result=await invoke('pty_read',{...ref,offset:q.offset})
+  if(!valid()||phonePtys.get(j.id)!==j||!terminalCurrent(j))throw Error(termDenied)
+  j.at=linkNow()
+  return result
+ }finally{j.reading=false}
 }

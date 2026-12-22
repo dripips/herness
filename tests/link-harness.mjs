@@ -113,7 +113,26 @@ function host({id,name,liveEvents,pollTimer}){
  window.setInterval=(callback,ms,...args)=>ms===3000&&!pollTimer?0:interval(callback,ms,...args)
  window.__TAURI__={event:{listen(){}},core:{Channel:class Channel{},invoke:async(cmd,d={})=>{
   switch(cmd){
+   // The transport and permissions are real. No test input reaches a shell.
+   case 'pty_open':{
+    if(d.cwd!==cwd||d.profile)throw Error('Incorrect terminal target')
+    return {id:testbed.pty=crypto.randomUUID().replaceAll('-','')}
+   }
+   case 'pty_write':
+    if(!testbed.pty||d.id!==testbed.pty)throw Error('Unexpected terminal')
+    testbed.typed=(testbed.typed||'')+d.text
+    return
+   case 'pty_read':{
+    if(!testbed.pty||d.id!==testbed.pty)throw Error('Unexpected terminal')
+    const text=testbed.typed||''
+    return {text,next:new TextEncoder().encode(text).length,done:false,more:false,exit:null,dropped:false}
+   }
+   case 'pty_stop':
+    if(d.id===testbed.pty)delete testbed.pty
+    return
    case 'workbench_files':{
+    if(d.cwd===cwd&&d.action.path==='.env'&&d.action.op==='read')
+     return {version:'3'.repeat(64),text:'MODE=demo',writable:true,eol:'LF'}
     if(d.cwd!==cwd||d.action.path!=='demo.md')throw Error('Incorrect workspace')
     const version='1'.repeat(64)
     if(d.action.op==='read')return {version,text:testbed.demo??'До изменения',writable:true,eol:'LF'}

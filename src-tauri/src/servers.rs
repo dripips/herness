@@ -104,7 +104,7 @@ impl Profile {
     fn ssh(&self) -> bool {
         matches!(self.protocol.as_str(), "ssh" | "sftp")
     }
-    fn openssh(&self, sftp: bool, root: bool) -> Command {
+    fn openssh_base(sftp: bool) -> Command {
         let mut c = binary(if sftp { "sftp" } else { "ssh" });
         c.args([
             "-oBatchMode=yes",
@@ -118,6 +118,10 @@ impl Profile {
             "-oControlMaster=no",
             "-oControlPath=none",
         ]);
+        c
+    }
+    fn openssh(&self, sftp: bool, root: bool) -> Command {
+        let mut c = Self::openssh_base(sftp);
         if sftp {
             c.args(["-q", "-b", "-", "-P"]);
         } else {
@@ -178,6 +182,53 @@ impl Profile {
         Ok(cmd)
     }
 }
+// A terminal permission binds only the public connection fields. Never
+// retain the profile's desktop-only sudo settings or a credential reference.
+#[derive(Clone, Deserialize, Hash, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct TerminalProfile {
+    name: String,
+    protocol: String,
+    host: String,
+    user: String,
+    port: u16,
+    dir: String,
+}
+
+impl TerminalProfile {
+    pub(crate) fn saved(value: &Value) -> Option<Self> {
+        let p: Profile = serde_json::from_value(value.clone()).ok()?;
+        p.validate().ok()?;
+        if p.protocol != "ssh" || !p._phone.unwrap_or(!p.user.eq_ignore_ascii_case("root")) {
+            return None;
+        }
+        Some(Self {
+            name: p.name,
+            protocol: p.protocol,
+            host: p.host,
+            user: p.user,
+            port: p.port,
+            dir: p.dir,
+        })
+    }
+
+    pub(crate) fn interactive(&self) -> Command {
+        let mut command = Profile::openssh_base(false);
+        command
+            .args([
+                "-oPreferredAuthentications=publickey",
+                "-oPasswordAuthentication=no",
+                "-oKbdInteractiveAuthentication=no",
+                "-oEscapeChar=none",
+                "-tt",
+                "-p",
+            ])
+            .arg(self.port.to_string())
+            .arg(format!("{}@{}", self.user, self.host));
+        command
+    }
+}
+
 fn binary(name: &str) -> Command {
     #[cfg(windows)]
     {
@@ -382,6 +433,109 @@ fn listing(text: &str, sftp: bool) -> Value {
     result
 }
 
+// OpenSSH's "ls -l file" follows the last link. Instead, compare both
+// directory listings, including dotfiles, and require a regular final entry.
+fn phone_regular(list: &str, file: &str) -> bool {
+    let mut names = Vec::new();
+    let mut lines = list.lines();
+    if !lines.by_ref().any(|name| {
+        if name.contains('/') {
+            return true;
+        }
+        names.push(name);
+        false
+    }) {
+        return false;
+    }
+    let mut found = false;
+    for name in names {
+        let Some(row) = lines.next().and_then(|line| line.strip_suffix(name)) else {
+            return false;
+        };
+        if !row.ends_with(' ')
+            || row
+                .split_ascii_whitespace()
+                .next()
+                .is_none_or(|mode| mode.len() < 10)
+        {
+            return false;
+        }
+        if name == file {
+            if found || !row.starts_with('-') {
+                return false;
+            }
+            found = true;
+        }
+    }
+    found && lines.next().is_none()
+}
+
+fn phone_path(p: &Profile, action: &Action) -> Result<()> {
+    p.validate()?;
+    let (path, list) = match action {
+        Action::List { path } => (path, true),
+        Action::Read { path, root: false } | Action::Save { path, .. } => (path, false),
+        _ => return Err(BAD.into()),
+    };
+    check_path(path)?;
+    let base = p.dir.trim_end_matches('/');
+    let relative = path.strip_prefix(base).ok_or(BAD)?;
+    if !relative.is_empty() && !relative.starts_with('/') || relative.contains("//") {
+        return Err(BAD.into());
+    }
+    if !p.ssh() {
+        return if relative
+            .split('/')
+            .any(|s| s.starts_with('.') || s.to_ascii_lowercase().contains(".env"))
+        {
+            Err(BAD.into())
+        } else {
+            Ok(())
+        };
+    }
+    let (subdir, file) = if list {
+        (relative.trim_end_matches('/'), None)
+    } else {
+        let (part, file) = relative.rsplit_once('/').ok_or(BAD)?;
+        if file.is_empty() {
+            return Err(BAD.into());
+        }
+        (part, Some(file))
+    };
+    // pwd resolves directory links. The configured base itself may be an
+    // alias (e.g. /var), but descendants must match its canonical path.
+    let mut query = format!("@cd \"{}\"\n@pwd\n", p.dir);
+    if !subdir.is_empty() {
+        query.push_str(&format!("@cd \"{base}{subdir}\"\n"));
+    }
+    query.push_str("@pwd\n");
+    if file.is_some() {
+        query.push_str(SFTP_LIST);
+    }
+    let scratch = Scratch::new()?;
+    let text = text_file(batch(p, &scratch.0, query, false)?)?;
+    check_phone_listing(&text, subdir, file)
+}
+
+fn check_phone_listing(text: &str, subdir: &str, file: Option<&str>) -> Result<()> {
+    let (root, rest) = text.split_once('\n').ok_or(FAIL)?;
+    let (folder, contents) = rest.split_once('\n').ok_or(FAIL)?;
+    let root = root.trim_end_matches('\r');
+    let folder = folder.trim_end_matches('\r');
+    if !root.contains('/')
+        || folder
+            != if subdir.is_empty() {
+                root.to_owned()
+            } else {
+                format!("{}{subdir}", root.trim_end_matches('/'))
+            }
+        || file.is_some_and(|name| !phone_regular(contents, name))
+    {
+        return Err("Для телефона выбери файл или папку без ссылок в каталоге профиля.".into());
+    }
+    Ok(())
+}
+
 fn perform(p: &Profile, action: Action) -> Result<Value> {
     p.validate()?;
     let scratch = Scratch::new()?;
@@ -479,11 +633,15 @@ pub(crate) async fn server_io(
     cwd: String,
     profile: Profile,
     action: Action,
+    phone: Option<bool>,
 ) -> Result<Value> {
     tauri::async_runtime::spawn_blocking(move || {
         let activity = app.state::<Activity>();
         let _guard = activity.local_permission()?;
         app.state::<Store>().check(&cwd)?;
+        if phone == Some(true) {
+            phone_path(&profile, &action)?;
+        }
         if let Action::Exec { text } = &action {
             if profile.sudo_terminal {
                 if let Some(command) = sudo::terminal_command(text)? {
@@ -516,6 +674,28 @@ mod tests {
             sudo_agents: false,
         }
     }
+    #[test]
+    fn phone_checks_scope_and_does_not_follow_sftp_links() {
+        let data = "pwd /srv\npwd /srv/app\n.env\nlink\npwd /srv/app\n-rw------- 1 u g 1 Jan 1 11:00 .env\nlrwx------ 1 u g 1 Jan 1 11:00 link\n";
+        assert!(check_phone_listing(data, "/app", Some(".env")).is_ok());
+        assert!(check_phone_listing(data, "/app", Some("link")).is_err());
+        assert!(check_phone_listing(data, "/alias", None).is_err());
+        assert!(check_phone_listing(data, "/app", Some("other")).is_err());
+        let mut p = profile();
+        p.dir = "/srv".into();
+        for path in ["/srv2/file", "/srv/../file", "/etc", "/srv//file"] {
+            assert!(phone_path(&p, &Action::List { path: path.into() }).is_err());
+        }
+        assert!(phone_path(
+            &p,
+            &Action::Read {
+                path: "/srv/.env".into(),
+                root: true
+            }
+        )
+        .is_err());
+    }
+
     #[test]
     fn only_literal_destinations_and_paths() {
         for value in [
