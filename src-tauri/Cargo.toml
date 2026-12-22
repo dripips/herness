@@ -1,6 +1,6 @@
 [package]
 name = "herness"
-version = "0.7.5"
+version = "0.7.6"
 description = "Local desktop workspace for Codex"
 license = "GPL-3.0-only"
 repository = "https://github.com/dripips/herness"

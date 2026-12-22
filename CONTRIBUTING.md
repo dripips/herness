@@ -28,6 +28,8 @@ npm run tauri -- dev
 
 | Что изменилось | Что запустить |
 | --- | --- |
+| Прокрутка окна | `node tests/overscroll.mjs` в Chrome. Для WebKit задай `HERNESS_TEST_BROWSER=webkit`, при необходимости укажи `HERNESS_WEBKIT_PATH`. |
+| Управление чатом, вложения и терминалы телефона | `node tests/phone-control.mjs`, `node tests/phone-media.mjs` и `node tests/phone-terminal.mjs` |
 | Редактор и просмотр документов | `node tests/workbench.mjs` и `node tests/preview.mjs` |
 | Профили серверов и доступ с телефона | `node tests/servers.mjs` и `node tests/phone-workspace.mjs` |
 | Rust | `cargo test --locked --manifest-path src-tauri/Cargo.toml` |

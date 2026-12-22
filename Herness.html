@@ -9,6 +9,9 @@
 *{box-sizing:border-box}
 :root{--accent:#087656;--green:#06845e;--deep:#064834;--mint:#e1f3eb;--ink:#1d2321;--soft:#656e6b;--muted:#69726f;--light:#f6f7f6;--line:#e6e9e7;--left:#f6f7f5;--hover:#edefed;--sidebar:clamp(244px,19vw,286px);--right:clamp(290px,23vw,372px);--pad:clamp(24px,3.8vw,80px);--top:65px;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;letter-spacing:-.014em;color:var(--ink);font-synthesis:none}
 body,h1,h2,h3,p,ol,pre{margin:0}
+/* Only the panes scroll. Pin the shell even on WebKit versions that
+   animate an otherwise non-scrollable viewport at the gesture boundary. */
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:white}
 button,input,textarea{font:inherit;letter-spacing:inherit;color:inherit}
 button{background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:9px;padding:0;line-height:1.35;transition:background .16s,color .16s,border .16s,box-shadow .16s,transform .12s;text-align:left;border-radius:8px}
@@ -32,7 +35,8 @@ svg{display:block;flex:none}
 .cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 [hidden]{display:none!important}
 :where(.tree,.conversation,.right,.board,dialog){scrollbar-width:thin;scrollbar-color:#d6dbd8 transparent}
-#workspace{display:flex;width:100%;height:100vh;height:100dvh;overflow:hidden}
+#workspace{position:fixed;inset:0;display:flex;overflow:hidden;overscroll-behavior:none}
+.tree,.right{overscroll-behavior:none}
 main,.left,.right,.chat{display:flex;flex-direction:column;min-width:0;min-height:0}
 main,.chat,.work,.conversation,.board,.tree{flex:1}
 header{height:var(--top);flex:none}
@@ -83,7 +87,7 @@ kbd{margin-left:auto;font:500 11.5px Inter,sans-serif;letter-spacing:0;color:var
 button.open-left,button.mobile-close,.folded .left,.hideRight .right{display:none}
 .folded .open-left{display:flex}
 .work{display:flex;min-height:0}
-.conversation{overflow:auto;min-height:0;overscroll-behavior:contain}
+.conversation{overflow:auto;min-height:0;overscroll-behavior:none}
 .inner,.write{width:calc(100% - 2*var(--pad));margin-inline:auto;max-width:760px}
 .inner{padding:clamp(25px,4.7vh,54px) 0 20px}
 .heading{gap:12px;margin-bottom:clamp(22px,4vh,44px)}
